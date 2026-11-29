@@ -115,11 +115,20 @@ const SECURITY: { title: string; text: string }[] = [
   { title: 'Минимизация персональных данных', text: 'Храним только нужное для записи и оплаты; платёжные данные карт на нашу сторону не попадают.' },
   { title: 'Обновления и зависимости', text: 'Автоматическая проверка уязвимостей в зависимостях при каждой сборке.' },
 ]
+const TOC = [{ id: 'arch', label: 'Схема' }, { id: 'stack', label: 'Стек' }, { id: 'data', label: 'Данные' }, { id: 'api', label: 'API' }, { id: 'roadmap', label: 'План' }, { id: 'risks', label: 'Риски' }, { id: 'security', label: 'Безопасность' }]
+function jump(id: string) {
+  document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 </script>
 
 <template>
   <div class="mx-auto max-w-[1040px]">
     <PageHead title="Под капотом" subtitle="Как устроен этот прототип и как он превращается в боевую платформу: архитектура, стек, модель данных, план работ и риски. Сроки и суммы — предварительные, до аудита существующих систем." />
+    <nav class="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0" aria-label="Разделы страницы">
+      <div class="flex w-max gap-2">
+        <button v-for="t in TOC" :key="t.id" class="chip" @click="jump(t.id)">{{ t.label }}</button>
+      </div>
+    </nav>
 
     <!-- что это -->
     <section class="card card-pad">
@@ -138,7 +147,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- схема -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-arch" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Архитектура</p>
       <h2 class="mt-2 text-xl font-bold">Модульный монолит и шина событий</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Один сервис, одна база, чёткие границы модулей. Внешние системы никогда не вызываются внутри пользовательского запроса: действие фиксируется, событие уходит в очередь, доставка идёт в фоне.</p>
@@ -228,7 +237,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- стек -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-stack" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Стек</p>
       <h2 class="mt-2 text-xl font-bold">Скучные проверенные технологии</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Критерии выбора: один разработчик должен довести продукт до запуска, а компания — легко найти второго. Поэтому массовый стек с готовыми решениями для очередей, прав и тестов.</p>
@@ -249,7 +258,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- модель данных -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-data" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Модель данных</p>
       <h2 class="mt-2 text-xl font-bold">Двенадцать таблиц, пять модулей</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Те же сущности, на которых работает прототип. Стрелка обозначает внешний ключ. Занятие в конкретную дату — это шаблон сетки плюс дата, отдельная таблица для него не нужна.</p>
@@ -272,7 +281,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- API -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-api" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Контракт API</p>
       <h2 class="mt-2 text-xl font-bold">REST, который заменит слой src/api</h2>
       <div class="card mt-4 overflow-hidden">
@@ -298,7 +307,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- дорожная карта -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-roadmap" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Дорожная карта</p>
       <h2 class="mt-2 text-xl font-bold">От аудита до запуска — 12–15 недель</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Оценка для одного hands-on разработчика. Каждый этап заканчивается работающим результатом, которым студия может пользоваться, не дожидаясь следующих.</p>
@@ -355,7 +364,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- риски -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-risks" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Риски</p>
       <h2 class="mt-2 text-xl font-bold">Что может пойти не так и что с этим делать</h2>
       <div class="card mt-4 overflow-hidden">
@@ -381,7 +390,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- безопасность -->
-    <section class="mt-8 md:mt-10">
+    <section id="sec-security" class="mt-8 scroll-mt-16 md:mt-10">
       <p class="eyebrow">Безопасность</p>
       <h2 class="mt-2 text-xl font-bold">Чек-лист до запуска</h2>
       <div class="mt-4 grid gap-x-6 gap-y-1 rounded-[20px] border border-line bg-surface p-4 sm:p-5 md:grid-cols-2">

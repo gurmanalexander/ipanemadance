@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { STUDIO } from '@/api/catalog'
 import { db } from '@/api/db'
@@ -36,6 +36,13 @@ const days = computed(() => {
   const set = new Set(db.templates.filter((t) => t.directionId === direction.value!.id).map((t) => t.weekday))
   return WEEKDAYS_SHORT.map((label, i) => ({ label, on: set.has(i + 1) }))
 })
+// на телефоне активная вкладка может оказаться за краем ленты — прокручиваем к ней
+const tabs = ref<HTMLElement | null>(null)
+onMounted(() => {
+  const el = tabs.value?.querySelector<HTMLElement>('[data-active="true"]')
+  const box = tabs.value
+  if (el && box) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2
+})
 const hasBeginner = computed(() => !!direction.value && db.templates.some((t) => t.directionId === direction.value!.id && t.level === 'beginner'))
 </script>
 
@@ -47,9 +54,9 @@ const hasBeginner = computed(() => !!direction.value && db.templates.some((t) =>
         <WaveMark :color="direction.color" :variant="index" :lines="16" class="absolute bottom-0 right-0 h-[70%] w-full opacity-60 md:w-[62%]" style="-webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%)" />
       </div>
       <div class="container-x pb-12 pt-6 md:pb-20 md:pt-8">
-        <div class="scroll-x -mx-4 px-4 md:mx-0 md:px-0">
+        <div ref="tabs" class="scroll-x relative -mx-4 px-4 md:mx-0 md:px-0">
           <nav class="flex w-max gap-2" aria-label="Направления">
-            <RouterLink v-for="d in directions" :key="d.id" :to="{ name: 'direction', params: { slug: d.slug } }" class="chip" :class="{ 'chip-active': d.id === direction.id }"><i class="dot" :style="{ color: d.color }" />{{ d.title }}</RouterLink>
+            <RouterLink v-for="d in directions" :key="d.id" :to="{ name: 'direction', params: { slug: d.slug } }" class="chip" :class="{ 'chip-active': d.id === direction.id }" :data-active="d.id === direction.id"><i class="dot" :style="{ color: d.color }" />{{ d.title }}</RouterLink>
           </nav>
         </div>
         <p class="mt-10 text-xs font-bold uppercase tracking-[0.18em] md:mt-14" style="color: var(--c)">{{ direction.titleRu }}</p>
@@ -78,7 +85,7 @@ const hasBeginner = computed(() => !!direction.value && db.templates.some((t) =>
           <p class="text-xs font-bold uppercase tracking-widest text-faint">Коротко</p>
           <ul class="mt-3 space-y-2.5">
             <li v-for="f in direction.facts" :key="f" class="flex items-start gap-2.5 text-[15px] font-semibold"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style="background: var(--c)"><UiIcon name="check" :size="12" :stroke="3" /></span>{{ f }}</li>
-            <li class="flex items-start gap-2.5 text-[15px] font-semibold"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style="background: var(--c)"><UiIcon name="check" :size="12" :stroke="3" /></span>{{ direction.solo ? 'Сольные занятия — пара не нужна' : 'Можно приходить без партнёра' }}</li>
+            <li v-if="!direction.solo" class="flex items-start gap-2.5 text-[15px] font-semibold"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style="background: var(--c)"><UiIcon name="check" :size="12" :stroke="3" /></span>Можно приходить без партнёра</li>
           </ul>
         </div>
         <div class="card p-5">

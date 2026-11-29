@@ -80,10 +80,10 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
     <!-- KPI -->
     <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Ключевые показатели">
       <StatTile class="col-span-2 md:col-span-1" label="Выручка, 30 дней" icon="wallet" :value="moneyShort(billing.kpi.revenue30)" :delta="billing.kpi.revenueDelta" delta-label="к прошлым 30 дням" />
-      <StatTile label="Абонементы" icon="ticket" :value="String(billing.kpi.activeSubs)" :hint="`активных · ср. чек ${money(billing.kpi.avgCheck)}`" />
+      <StatTile label="Абонементы" icon="ticket" :value="String(billing.kpi.activeSubs)" :hint="`ср. чек ${money(billing.kpi.avgCheck)}`" />
       <StatTile label="Заявки в работе" icon="inbox" :value="String(crm.funnel.inWork)" :hint="`конверсия в покупку ${crm.funnel.conversion}%`" />
       <StatTile label="Загрузка групп" icon="users" :value="`${schedule.occupancy7}%`" :meter="schedule.occupancy7" hint="за 7 дней" />
-      <StatTile label="Загрузка залов" icon="door" :value="`${halls.utilization.percent}%`" :meter="halls.utilization.percent" :hint="`на 7 дней · свободно ${halls.utilization.freeHours} ч`" />
+      <StatTile label="Загрузка залов" icon="door" :value="`${halls.utilization.percent}%`" :meter="halls.utilization.percent" :hint="`свободно ${halls.utilization.freeHours} ч`" />
     </section>
 
     <section class="mt-3 grid gap-3 xl:grid-cols-[1.65fr_1fr]">

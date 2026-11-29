@@ -66,16 +66,19 @@ const bars = computed(() =>
       const path = r ? `M${x},${y1 + h}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y1 + h}Z` : `M${x},${y1}h${w}v${h}h${-w}Z`
       return { key: s.key, color: s.color, path }
     })
-    return { i, x, cx: x + barW.value / 2, top: y(d.total), segs }
+    return { i, x, cx: x + barW.value / 2, segs }
   }),
 )
 
+const TIP_W = 204
 const tip = computed(() => {
   if (active.value === null) return null
   const d = props.data[active.value]
   const b = bars.value[active.value]
-  const left = Math.min(Math.max(b.cx, 96), width.value - 96)
-  return { d, left, top: b.top, range: `${fmtDateShort(d.from)} – ${fmtDateShort(addDays(d.from, 6))}` }
+  // тултип встаёт сбоку от столбца, чтобы не закрывать ни его, ни легенду
+  const side = b.cx < width.value / 2 ? b.cx + band.value / 2 + 6 : b.cx - band.value / 2 - 6 - TIP_W
+  const left = Math.min(Math.max(side, 0), Math.max(0, width.value - TIP_W))
+  return { d, left, range: `${fmtDateShort(d.from)} – ${fmtDateShort(addDays(d.from, 6))}` }
 })
 const total = computed(() => props.data.reduce((s, d) => s + d.total, 0))
 const best = computed(() => props.data.reduce((a, b) => (b.total > a.total ? b : a), props.data[0]))
@@ -112,12 +115,12 @@ const summary = computed(() => `Выручка за ${props.data.length} нед�
           />
         </g>
       </svg>
-      <div v-if="tip" class="glass pointer-events-none absolute z-10 w-[184px] -translate-x-1/2 -translate-y-full rounded-xl p-3 shadow-pop" :style="{ left: `${tip.left}px`, top: `${Math.max(96, tip.top - 8)}px` }">
+      <div v-if="tip" class="pointer-events-none absolute z-10 rounded-xl border border-line-strong bg-surface-2 p-3 shadow-pop" :style="{ left: `${tip.left}px`, top: `${M.top + 2}px`, width: `${TIP_W}px` }">
         <div class="text-[11.5px] text-muted">{{ tip.range }}</div>
         <div class="tabular mt-0.5 text-base font-bold">{{ money(tip.d.total) }}</div>
         <ul class="mt-2 space-y-1 text-[12.5px]">
-          <li v-for="s in SERIES" :key="s.key" class="flex items-center gap-2">
-            <i class="h-0.5 w-3 rounded-full" :style="{ background: s.color }" />
+          <li v-for="s in SERIES" :key="s.key" class="flex items-center gap-2 whitespace-nowrap">
+            <i class="h-0.5 w-3 shrink-0 rounded-full" :style="{ background: s.color }" />
             <b class="tabular font-semibold">{{ money(tip.d[s.key]) }}</b>
             <span class="truncate text-muted">{{ s.label.split(' ')[0] }}</span>
           </li>

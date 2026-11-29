@@ -157,7 +157,7 @@ function slotLabel(s: Slot) {
             </div>
             <h3 class="mt-1 text-xl font-extrabold">{{ h.name }}</h3>
             <p class="mt-1.5 text-[13px] text-muted">до {{ h.capacity }} человек · {{ h.features.join(' · ').toLowerCase() }}</p>
-            <p class="mt-2.5 text-sm"><b class="tabular">{{ money(h.pricePerHour) }}</b><span class="text-muted">/час днём · </span><b class="tabular">{{ money(h.peakPricePerHour) }}</b><span class="text-muted">/час вечером и в выходные</span></p>
+            <p class="mt-2.5 text-sm"><b>{{ money(h.pricePerHour) }}</b><span class="text-muted">/час днём · </span><b>{{ money(h.peakPricePerHour) }}</b><span class="text-muted">/час вечером и в выходные</span></p>
           </div>
         </button>
       </div>

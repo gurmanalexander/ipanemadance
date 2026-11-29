@@ -159,7 +159,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Направления ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Направления" title="Четыре танца, один абонемент" text="Все направления можно совмещать: абонемент действует на любые группы студии." />
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <RouterLink v-for="(d, i) in directions" :key="d.id" :to="{ name: 'direction', params: { slug: d.slug } }" class="dir-card card group relative flex min-h-[300px] flex-col overflow-hidden p-5 transition-all hover:-translate-y-1 hover:border-line-strong" :style="{ '--c': d.color }">
@@ -175,7 +175,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Идёт набор ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Новые наборы" title="Группы для тех, кто начинает с нуля" text="Запись открыта прямо сейчас. Количество мест и баланс пар обновляются в реальном времени." />
       <div class="grid gap-4 lg:grid-cols-2">
         <article v-for="g in intakes" :key="g.title" class="card relative overflow-hidden p-5 sm:p-7">
@@ -209,7 +209,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Как это работает ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Как это работает" title="От первого шага до первой вечеринки" />
       <ol class="grid gap-4 md:grid-cols-3">
         <li v-for="(s, i) in STEPS" :key="s.title" class="card relative p-6">
@@ -243,7 +243,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Преподаватели ───── -->
-    <section class="py-14 md:py-20">
+    <section class="py-10 md:py-14">
       <div class="container-x">
         <SectionHead eyebrow="Команда" title="Преподаватели, которые танцуют сами" text="Сильные танцоры из России и Бразилии. Участвуют в конгрессах и соревнованиях и ведут группы парами.">
           <RouterLink :to="{ name: 'teachers' }" class="btn btn-soft">Все преподаватели <UiIcon name="arrow-right" :size="16" /></RouterLink>
@@ -262,7 +262,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Абонементы ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Абонементы" :title="`Занятие от ${money(minPerVisit)}`" text="Чем чаще танцуете, тем дешевле выходит каждое занятие. Возможна рассрочка.">
         <RouterLink :to="{ name: 'prices' }" class="btn btn-soft">Все абонементы <UiIcon name="arrow-right" :size="16" /></RouterLink>
       </SectionHead>
@@ -270,7 +270,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Аренда залов ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Аренда залов" title="Два светлых зала в центре города" text="Для индивидуальных уроков, репетиций, мастер-классов и тренингов. Свободные часы видны онлайн — бронь занимает минуту.">
         <RouterLink :to="{ name: 'rent' }" class="btn btn-primary">Забронировать зал</RouterLink>
       </SectionHead>
@@ -285,14 +285,14 @@ function daysLabel(days: number[]) {
             <p class="text-xs font-bold uppercase tracking-widest text-faint">{{ h.subtitle }}</p>
             <h3 class="mt-1.5 text-xl font-extrabold">{{ h.name }}</h3>
             <p class="mt-2 text-sm text-muted">{{ h.features.join(' · ') }}</p>
-            <p class="mt-3 text-sm"><b class="tabular">от {{ money(h.pricePerHour) }}</b> <span class="text-muted">в час · до {{ h.capacity }} человек</span></p>
+            <p class="mt-3 text-sm"><b>от {{ money(h.pricePerHour) }}</b> <span class="text-muted">в час · до {{ h.capacity }} человек</span></p>
           </div>
         </RouterLink>
       </div>
     </section>
 
     <!-- ───── Услуги ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <SectionHead eyebrow="Ещё в студии" title="Для особых случаев" />
       <div class="grid gap-4 md:grid-cols-3">
         <article v-for="s in SERVICES" :key="s.title" class="card flex flex-col p-6">
@@ -306,7 +306,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── FAQ ───── -->
-    <section class="container-x py-14 md:py-20">
+    <section class="container-x py-10 md:py-14">
       <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <p class="eyebrow">Вопросы</p>

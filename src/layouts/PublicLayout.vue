@@ -37,10 +37,9 @@ const TABS: { to: { name: string }; label: string; icon: IconName }[] = [
       <div class="container-x flex h-16 items-center gap-4">
         <RouterLink :to="{ name: 'home' }" aria-label="На главную"><BrandLogo /></RouterLink>
         <nav class="ml-4 hidden items-center gap-1 lg:flex" aria-label="Основная навигация">
-          <RouterLink v-for="n in NAV" :key="n.label" :to="n.to" class="rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink" :class="{ '!text-ink bg-surface-2': route.name === (n.match ?? n.to.name) }">{{ n.label }}</RouterLink>
+          <RouterLink v-for="n in NAV" :key="n.label" :to="n.to" class="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink" :class="{ '!text-ink bg-surface-2': route.name === (n.match ?? n.to.name) }">{{ n.label }}</RouterLink>
         </nav>
         <div class="ml-auto flex items-center gap-2">
-          <a :href="STUDIO.phoneHref" class="tabular mr-1 hidden text-sm font-semibold xl:block">{{ STUDIO.phone }}</a>
           <button class="btn btn-primary btn-sm sm:h-10 sm:px-4" @click="ui.openTrial()"><span class="hidden sm:inline">Пробный урок ·</span><span class="sm:hidden">Пробный ·</span> {{ STUDIO.trialPrice }} ₽</button>
           <RouterLink :to="{ name: 'cabinet' }" class="hidden items-center gap-2 rounded-xl border border-line py-1 pl-1 pr-3 text-sm font-semibold transition-colors hover:border-line-strong sm:inline-flex">
             <UiAvatar v-if="auth.me" :name="auth.me.name" :size="30" />

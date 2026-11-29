@@ -106,27 +106,31 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
     </div>
 
     <!-- неделя -->
-    <div class="mt-6 flex items-center gap-2">
-      <button class="btn btn-soft btn-icon shrink-0" :disabled="weekOffset <= -1" aria-label="Предыдущая неделя" @click="shiftWeek(-1)"><UiIcon name="chevron-left" /></button>
-      <div class="scroll-x min-w-0 flex-1">
-        <div class="grid min-w-[520px] grid-cols-7 gap-1.5 sm:gap-2" role="tablist" aria-label="День недели">
-          <button
-            v-for="d in week"
-            :key="d.date"
-            role="tab"
-            :aria-selected="d.date === selected"
-            class="relative flex flex-col items-center rounded-2xl border px-1 py-2.5 transition-all"
-            :class="[d.date === selected ? 'border-transparent bg-ink text-bg' : 'border-line bg-surface hover:border-line-strong', d.date < now && d.date !== selected ? 'opacity-55' : '']"
-            @click="selected = d.date"
-          >
-            <span class="text-[11px] font-bold uppercase tracking-wider" :class="d.date === selected ? '' : d.weekday >= 6 ? 'text-brand-ink' : 'text-faint'">{{ WEEKDAYS_SHORT[d.weekday - 1] }}</span>
-            <span class="tabular mt-0.5 font-display text-lg font-bold leading-tight">{{ Number(d.date.slice(8)) }}</span>
-            <span class="mt-0.5 text-[10.5px] font-semibold" :class="d.date === selected ? 'opacity-70' : 'text-muted'">{{ d.sessions.length || '—' }}</span>
-            <i v-if="d.date === now" class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-brand" title="Сегодня" />
-          </button>
-        </div>
+    <div class="mt-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5">
+        <button class="btn btn-soft btn-icon btn-sm" :disabled="weekOffset <= -1" aria-label="Предыдущая неделя" @click="shiftWeek(-1)"><UiIcon name="chevron-left" :size="16" /></button>
+        <button class="btn btn-soft btn-icon btn-sm" :disabled="weekOffset >= 4" aria-label="Следующая неделя" @click="shiftWeek(1)"><UiIcon name="chevron-right" :size="16" /></button>
+        <span class="tabular ml-1.5 text-sm font-semibold">{{ weekLabel }}</span>
+        <span v-if="weekOffset === 0" class="badge">эта неделя</span>
+        <span v-else-if="weekOffset === 1" class="badge">следующая</span>
       </div>
-      <button class="btn btn-soft btn-icon shrink-0" :disabled="weekOffset >= 4" aria-label="Следующая неделя" @click="shiftWeek(1)"><UiIcon name="chevron-right" /></button>
+      <button v-if="selected !== now" class="btn btn-ghost btn-sm text-brand-ink" @click="selected = now">Сегодня</button>
+    </div>
+    <div class="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2" role="tablist" aria-label="День недели">
+      <button
+        v-for="d in week"
+        :key="d.date"
+        role="tab"
+        :aria-selected="d.date === selected"
+        class="relative flex min-w-0 flex-col items-center rounded-2xl border px-0.5 py-2 transition-all sm:py-2.5"
+        :class="[d.date === selected ? 'border-transparent bg-ink text-bg' : 'border-line bg-surface hover:border-line-strong', d.date < now && d.date !== selected ? 'opacity-55' : '']"
+        @click="selected = d.date"
+      >
+        <span class="text-[10.5px] font-bold uppercase tracking-wider sm:text-[11px]" :class="d.date === selected ? '' : d.weekday >= 6 ? 'text-brand-ink' : 'text-faint'">{{ WEEKDAYS_SHORT[d.weekday - 1] }}</span>
+        <span class="tabular mt-0.5 font-display text-base font-bold leading-tight sm:text-lg">{{ Number(d.date.slice(8)) }}</span>
+        <span class="mt-0.5 text-[10.5px] font-semibold" :class="d.date === selected ? 'opacity-70' : 'text-muted'" :title="`Занятий: ${d.sessions.length}`">{{ d.sessions.length || '—' }}</span>
+        <i v-if="d.date === now" class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-brand" title="Сегодня" />
+      </button>
     </div>
 
     <!-- фильтры -->
@@ -144,7 +148,7 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
           </div>
         </div>
         <select v-model="teacher" class="input input-sm w-auto min-w-[168px] flex-1 sm:flex-none" aria-label="Преподаватель">
-          <option value="all">Любой преподаватель</option>
+          <option value="all">Все преподаватели</option>
           <option v-for="t in db.teachers" :key="t.id" :value="t.id">{{ t.name }}</option>
         </select>
         <select v-model="hall" class="input input-sm w-auto min-w-[130px] flex-1 sm:flex-none" aria-label="Зал">
@@ -207,7 +211,7 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
               v-for="s in d.sessions"
               :key="s.key"
               class="relative block w-full overflow-hidden rounded-xl bg-surface-2 py-2 pl-3 pr-2 text-left transition-colors hover:bg-surface-3"
-              :class="s.isPast ? 'opacity-45' : ''"
+              :class="s.isPast ? 'opacity-60' : ''"
               :title="`${s.template.title} · ${s.teachers.map((t) => t.name).join(', ')} · ${s.hall.name}`"
               @click="pickDay(d.date)"
             >

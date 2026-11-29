@@ -160,7 +160,7 @@ export const useSchedule = defineStore('schedule', () => {
     if (!e || e.status !== 'booked') return
     e.status = 'cancelled'
     const t = templateById.value.get(e.templateId)
-    useIntegrations().emit('enrollment.cancelled', `Отмена записи: ${t?.title ?? ''}, ${e.date}`, { enrollment_id: e.id, client_id: e.clientId, date: e.date })
+    useIntegrations().emit('enrollment.cancelled', `Отмена записи: ${t?.title ?? ''}, ${fmtDayHuman(e.date).toLowerCase()}`, { enrollment_id: e.id, client_id: e.clientId, date: e.date })
   }
 
   /** Отметка посещения администратором: списывает занятие с абонемента (и активирует его при первом визите). */

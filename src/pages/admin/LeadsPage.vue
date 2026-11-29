@@ -118,9 +118,9 @@ function create() {
 
     <!-- мини-метрики -->
     <div class="grid grid-cols-3 gap-3">
-      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">В работе</div><div class="tabular mt-1.5 font-display text-xl font-bold sm:text-2xl">{{ crm.funnel.inWork }}</div></div>
-      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">Конверсия</div><div class="tabular mt-1.5 font-display text-xl font-bold sm:text-2xl">{{ crm.funnel.conversion }}%</div></div>
-      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">Потенциал</div><div class="tabular mt-1.5 font-display text-xl font-bold sm:text-2xl">{{ moneyShort(crm.funnel.pipeline) }}</div></div>
+      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">В работе</div><div class="tabular mt-1.5 whitespace-nowrap font-display text-[17px] font-bold sm:text-2xl">{{ crm.funnel.inWork }}</div></div>
+      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">Конверсия</div><div class="tabular mt-1.5 whitespace-nowrap font-display text-[17px] font-bold sm:text-2xl">{{ crm.funnel.conversion }}%</div></div>
+      <div class="card p-3.5 sm:p-4"><div class="text-xs text-muted">Потенциал</div><div class="tabular mt-1.5 whitespace-nowrap font-display text-[17px] font-bold sm:text-2xl">{{ moneyShort(crm.funnel.pipeline) }}</div></div>
     </div>
 
     <!-- фильтры -->

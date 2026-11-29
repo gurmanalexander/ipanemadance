@@ -38,7 +38,7 @@ const kindLabel = computed(() => (props.session.template.kind === 'party' ? 'В�
           <span class="badge">{{ kindLabel }}</span>
           <span v-if="mine" class="badge badge-ok"><UiIcon name="check" :size="12" :stroke="3" /> вы записаны</span>
         </div>
-        <h3 class="mt-1.5 truncate font-sans text-[15px] font-bold tracking-normal sm:text-base">{{ session.template.title }}</h3>
+        <h3 class="mt-1.5 line-clamp-2 font-sans text-[15px] font-bold leading-snug tracking-normal sm:text-base">{{ session.template.title }}</h3>
         <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
           <span class="inline-flex items-center gap-1.5">
             <span class="flex -space-x-1.5"><UiAvatar v-for="t in session.teachers" :key="t.id" :name="t.name" :hue="t.hue" :size="20" ring /></span>

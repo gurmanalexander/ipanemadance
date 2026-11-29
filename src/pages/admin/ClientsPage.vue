@@ -174,7 +174,7 @@ const since = (c: Client) => fmtDateShort(toISO(new Date(c.createdAt)))
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-2">
-      <div class="relative min-w-0 flex-1 sm:max-w-[320px]">
+      <div class="relative min-w-0 basis-full sm:max-w-[320px] sm:flex-1 sm:basis-auto">
         <UiIcon name="search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" :size="16" />
         <input v-model="query" class="input input-sm !h-[38px] !pl-9" type="search" placeholder="Имя или телефон" aria-label="Поиск по клиентам" />
       </div>
@@ -328,7 +328,7 @@ const since = (c: Client) => fmtDateShort(toISO(new Date(c.createdAt)))
           <ul v-if="history.length" class="mt-3 divide-y divide-line rounded-2xl border border-line">
             <li v-for="e in history" :key="e.id" class="flex items-center gap-3 px-3.5 py-2.5 text-[13px]">
               <span class="h-6 w-1 shrink-0 rounded-full" :style="{ background: e.session.direction.color }" />
-              <span class="tabular w-[92px] shrink-0 text-muted">{{ fmtDateShort(e.date) }}, {{ e.session.time }}</span>
+              <span class="tabular w-[104px] shrink-0 whitespace-nowrap text-muted">{{ fmtDateShort(e.date) }}, {{ e.session.time }}</span>
               <span class="min-w-0 flex-1 truncate font-semibold">{{ e.session.template.title }}</span>
               <span class="badge shrink-0" :class="e.status === 'attended' ? 'badge-ok' : e.status === 'missed' ? 'badge-bad' : 'badge-info'">{{ STATUS_LABEL[e.status] }}</span>
             </li>

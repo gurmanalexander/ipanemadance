@@ -60,9 +60,9 @@ function buyCertificate() {
 <template>
   <div class="container-x py-8 md:py-12">
     <header class="max-w-3xl">
-      <p class="eyebrow">Абонементы</p>
-      <h1 class="h-display mt-3 text-[clamp(2rem,5vw,3.4rem)]">Один абонемент — все танцы</h1>
-      <p class="mt-4 text-[15px] text-muted sm:text-base">Никаких отдельных цен за направления: покупаете занятия и ходите в любые группы. Оплата онлайн, абонемент сразу появляется в личном кабинете.</p>
+      <p class="eyebrow max-md:hidden">Абонементы</p>
+      <h1 class="h-display text-[clamp(1.75rem,5vw,3.4rem)] md:mt-3">Один абонемент — все танцы</h1>
+      <p class="mt-4 text-[15px] text-muted max-md:hidden sm:text-base">Никаких отдельных цен за направления: покупаете занятия и ходите в любые группы. Оплата онлайн, абонемент сразу появляется в личном кабинете.</p>
     </header>
 
     <!-- текущий абонемент ученика -->
@@ -93,7 +93,7 @@ function buyCertificate() {
     </section>
 
     <!-- тарифы -->
-    <section class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="m-rail mt-5 grid gap-4 max-md:pt-1 sm:grid-cols-2 xl:grid-cols-4" style="--rail-w: 70%">
       <article v-for="c in cards" :key="c.plan.id" class="card relative flex flex-col p-6" :class="c.hit ? 'plan-hit' : ''">
         <span v-if="c.plan.badge" class="absolute right-5 top-5 badge" :class="c.hit ? 'badge-brand' : 'badge-ok'">{{ c.plan.badge }}</span>
         <p class="tabular font-display text-5xl font-extrabold leading-none">{{ c.plan.visits }}</p>
@@ -112,14 +112,14 @@ function buyCertificate() {
     </section>
     <p class="mt-3 text-xs text-faint">Цены действуют для студии в Санкт-Петербурге. Скидка указана относительно цены занятия в абонементе на {{ packs[0]?.visits }} занятия.</p>
 
-    <section class="mt-12 md:mt-16">
+    <section class="mt-9 md:mt-16">
       <PlanCalculator />
     </section>
 
     <!-- правила -->
-    <section class="mt-12 md:mt-16">
+    <section class="mt-9 md:mt-16">
       <h2 class="text-2xl font-extrabold sm:text-3xl">Правила абонементов</h2>
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="m-rail mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" style="--rail-w: 76%">
         <div v-for="r in RULES" :key="r.title" class="card flex gap-4 p-5">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand-ink"><UiIcon :name="r.icon" :size="19" /></span>
           <div><h3 class="font-sans text-[15px] font-bold tracking-normal">{{ r.title }}</h3><p class="mt-1.5 text-[13px] leading-relaxed text-muted">{{ r.text }}</p></div>
@@ -128,9 +128,9 @@ function buyCertificate() {
     </section>
 
     <!-- сертификат -->
-    <section id="certificate" class="mt-12 scroll-mt-24 md:mt-16">
+    <section id="certificate" class="mt-9 scroll-mt-24 md:mt-16">
       <div class="card grid overflow-hidden lg:grid-cols-[1fr_1.1fr]">
-        <div class="relative grid min-h-[240px] place-items-center overflow-hidden bg-surface-2 p-6 sm:p-10" aria-hidden="true">
+        <div class="relative hidden min-h-[240px] place-items-center overflow-hidden bg-surface-2 p-6 sm:p-10 lg:grid" aria-hidden="true">
           <div class="absolute -left-20 -top-20 h-64 w-64 rounded-full blur-3xl" style="background: color-mix(in srgb, var(--brand) 28%, transparent)" />
           <div class="absolute -bottom-24 -right-16 h-64 w-64 rounded-full blur-3xl" style="background: color-mix(in srgb, var(--sun) 24%, transparent)" />
           <div class="cert relative flex aspect-[1.62] w-full max-w-[360px] flex-col justify-between rounded-3xl p-5 text-white shadow-pop sm:p-6">

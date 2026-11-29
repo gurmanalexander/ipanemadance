@@ -108,7 +108,7 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
     </PageHead>
 
     <!-- сводка недели -->
-    <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="m-rail mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" style="--rail-w: 46%">
       <div class="card card-pad">
         <div class="text-xs font-semibold text-faint">Занятий на неделе</div>
         <div class="tabular mt-1.5 font-display text-2xl font-bold">{{ week.count }}</div>

@@ -126,7 +126,7 @@ const SECURITY: { title: string; text: string }[] = [
       <p class="eyebrow">Прототип сегодня → продукт завтра</p>
       <h2 class="mt-2 text-xl font-bold">Интерфейс настоящий, бэкенд — в браузере</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Всё, что вы видите, работает без сервера: данные живут в браузере, а вместо amoCRM, Bukza и ЮKassa отвечают симуляторы. Это сделано намеренно — так можно проверить сценарии и согласовать продукт до первой строчки серверного кода. При переходе на боевой бэкенд меняется один слой.</p>
-      <div class="mt-5 grid gap-3 md:grid-cols-2">
+      <div class="m-rail mt-5 grid gap-3 md:grid-cols-2" style="--rail-w: 84%">
         <div v-for="x in NOW_VS_PROD" :key="x.title" class="rounded-2xl border border-line bg-surface-2 p-4">
           <div class="flex items-center gap-2.5"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand/12 text-brand-ink"><UiIcon :name="x.icon" /></span><b class="text-sm">{{ x.title }}</b></div>
           <dl class="mt-3 grid gap-2 text-[13px] leading-relaxed">
@@ -138,7 +138,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- схема -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Архитектура</p>
       <h2 class="mt-2 text-xl font-bold">Модульный монолит и шина событий</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Один сервис, одна база, чёткие границы модулей. Внешние системы никогда не вызываются внутри пользовательского запроса: действие фиксируется, событие уходит в очередь, доставка идёт в фоне.</p>
@@ -228,11 +228,11 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- стек -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Стек</p>
       <h2 class="mt-2 text-xl font-bold">Скучные проверенные технологии</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Критерии выбора: один разработчик должен довести продукт до запуска, а компания — легко найти второго. Поэтому массовый стек с готовыми решениями для очередей, прав и тестов.</p>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="m-rail mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" style="--rail-w: 78%">
         <div v-for="s in STACK" :key="s.title" class="card p-4">
           <div class="flex items-center justify-between gap-2">
             <span class="grid h-9 w-9 place-items-center rounded-xl bg-surface-2 text-brand-ink"><UiIcon :name="s.icon" /></span>
@@ -249,14 +249,14 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- модель данных -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Модель данных</p>
       <h2 class="mt-2 text-xl font-bold">Двенадцать таблиц, пять модулей</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Те же сущности, на которых работает прототип. Стрелка обозначает внешний ключ. Занятие в конкретную дату — это шаблон сетки плюс дата, отдельная таблица для него не нужна.</p>
-      <div class="mt-4 grid gap-4">
-        <div v-for="g in MODEL" :key="g.group">
+      <div class="mt-4 grid grid-cols-1 gap-4">
+        <div v-for="g in MODEL" :key="g.group" class="min-w-0">
           <div class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted"><i class="h-2.5 w-2.5 rounded-[3px]" :style="{ background: g.color }" />{{ g.group }}</div>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="m-rail grid gap-3 sm:grid-cols-2 lg:grid-cols-3" style="--rail-w: 78%">
             <div v-for="t in g.tables" :key="t.name" class="card overflow-hidden">
               <div class="flex items-baseline justify-between gap-2 border-b border-line px-3.5 py-2.5" :style="{ background: `color-mix(in srgb, ${g.color} 9%, transparent)` }">
                 <code class="font-mono text-[13px] font-bold">{{ t.name }}</code>
@@ -272,7 +272,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- API -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Контракт API</p>
       <h2 class="mt-2 text-xl font-bold">REST, который заменит слой src/api</h2>
       <div class="card mt-4 overflow-hidden">
@@ -298,7 +298,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- дорожная карта -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Дорожная карта</p>
       <h2 class="mt-2 text-xl font-bold">От аудита до запуска — 12–15 недель</h2>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">Оценка для одного hands-on разработчика. Каждый этап заканчивается работающим результатом, которым студия может пользоваться, не дожидаясь следующих.</p>
@@ -355,7 +355,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- риски -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Риски</p>
       <h2 class="mt-2 text-xl font-bold">Что может пойти не так и что с этим делать</h2>
       <div class="card mt-4 overflow-hidden">
@@ -381,7 +381,7 @@ const SECURITY: { title: string; text: string }[] = [
     </section>
 
     <!-- безопасность -->
-    <section class="mt-10">
+    <section class="mt-8 md:mt-10">
       <p class="eyebrow">Безопасность</p>
       <h2 class="mt-2 text-xl font-bold">Чек-лист до запуска</h2>
       <div class="mt-4 grid gap-x-6 gap-y-1 rounded-[20px] border border-line bg-surface p-4 sm:p-5 md:grid-cols-2">

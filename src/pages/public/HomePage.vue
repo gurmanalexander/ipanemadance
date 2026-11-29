@@ -103,16 +103,16 @@ function daysLabel(days: number[]) {
         <HeroRibbons class="hero-ribbons absolute inset-y-0 right-0 h-full w-full lg:w-[64%]" />
       </div>
 
-      <div class="container-x grid min-h-[min(760px,calc(100dvh-104px))] items-center gap-10 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr]">
+      <div class="container-x grid items-center gap-10 py-10 md:min-h-[min(760px,calc(100dvh-104px))] md:py-20 lg:grid-cols-[1.15fr_0.85fr]">
         <div class="animate-fade-up">
-          <p class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-xs font-semibold text-muted backdrop-blur"><UiIcon name="pin" :size="14" class="text-brand-ink" /> {{ STUDIO.city }} · {{ STUDIO.address }}</p>
-          <h1 class="h-display mt-6 text-[clamp(2.5rem,7.4vw,5.4rem)]">Танцуй так, как звучит <span class="text-gradient">музыка</span></h1>
-          <p class="mt-6 max-w-xl text-base text-muted sm:text-lg">Бразильский зук, бачата и ламбада в пяти минутах от метро. Приходите без партнёра и без опыта — первое занятие за {{ STUDIO.trialPrice }} ₽.</p>
-          <div class="mt-8 flex flex-wrap gap-3">
-            <button class="btn btn-primary btn-lg" @click="ui.openTrial()">Пробный урок · {{ STUDIO.trialPrice }} ₽</button>
-            <RouterLink :to="{ name: 'schedule' }" class="btn btn-outline btn-lg">Смотреть расписание <UiIcon name="arrow-right" :size="18" /></RouterLink>
+          <p class="hidden items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-xs font-semibold text-muted backdrop-blur md:inline-flex"><UiIcon name="pin" :size="14" class="text-brand-ink" /> {{ STUDIO.city }} · {{ STUDIO.address }}</p>
+          <h1 class="h-display text-[clamp(2.5rem,7.4vw,5.4rem)] md:mt-6">Танцуй так, как звучит <span class="text-gradient">музыка</span></h1>
+          <p class="mt-4 max-w-xl text-base text-muted sm:text-lg md:mt-6">Бразильский зук, бачата и ламбада в пяти минутах от метро. Приходите без партнёра и без опыта — первое занятие за {{ STUDIO.trialPrice }} ₽.</p>
+          <div class="mt-6 flex flex-wrap gap-3 md:mt-8">
+            <button class="btn btn-primary btn-lg max-sm:w-full" @click="ui.openTrial()">Пробный урок · {{ STUDIO.trialPrice }} ₽</button>
+            <RouterLink :to="{ name: 'schedule' }" class="btn btn-outline btn-lg max-sm:w-full">Смотреть расписание <UiIcon name="arrow-right" :size="18" /></RouterLink>
           </div>
-          <dl class="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+          <dl class="mt-10 hidden max-w-xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 md:grid">
             <div v-for="s in STATS" :key="s.label">
               <dt class="tabular font-display text-2xl font-extrabold">{{ s.value }}</dt>
               <dd class="mt-1 text-xs leading-snug text-muted">{{ s.label }}</dd>
@@ -153,16 +153,16 @@ function daysLabel(days: number[]) {
         <h2 class="flex items-center gap-2.5 font-sans text-sm font-bold uppercase tracking-widest text-muted"><i class="dot dot-live text-brand" /> {{ upcomingTitle }}</h2>
         <RouterLink :to="{ name: 'schedule' }" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">Всё расписание <UiIcon name="chevron-right" :size="16" /></RouterLink>
       </div>
-      <div class="grid gap-3 lg:grid-cols-2">
+      <div class="grid gap-3 max-md:[&>*:nth-child(n+3)]:hidden lg:grid-cols-2">
         <SessionCard v-for="s in upcoming" :key="s.key" :session="s" dense :show-date="s.date === upcoming[0].date ? undefined : fmtDayHuman(s.date)" />
       </div>
     </section>
 
     <!-- ───── Направления ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <SectionHead eyebrow="Направления" title="Четыре танца, один абонемент" text="Все направления можно совмещать: абонемент действует на любые группы студии." />
-      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <RouterLink v-for="(d, i) in directions" :key="d.id" :to="{ name: 'direction', params: { slug: d.slug } }" class="dir-card card group relative flex min-h-[300px] flex-col overflow-hidden p-5 transition-all hover:-translate-y-1 hover:border-line-strong" :style="{ '--c': d.color }">
+      <div class="m-rail grid gap-4 sm:grid-cols-2 xl:grid-cols-4" style="--rail-w: 64%">
+        <RouterLink v-for="(d, i) in directions" :key="d.id" :to="{ name: 'direction', params: { slug: d.slug } }" class="dir-card card group relative flex min-h-[250px] flex-col md:min-h-[300px] overflow-hidden p-5 transition-all hover:-translate-y-1 hover:border-line-strong" :style="{ '--c': d.color }">
           <WaveMark :color="d.color" :variant="i" class="absolute inset-x-0 top-0 h-36 w-full opacity-80 transition-transform duration-700 group-hover:scale-110" />
           <div class="relative mt-auto">
             <p class="text-xs font-bold uppercase tracking-widest" :style="{ color: d.color }">{{ d.titleRu }}</p>
@@ -175,9 +175,9 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Идёт набор ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <SectionHead eyebrow="Новые наборы" title="Группы для тех, кто начинает с нуля" text="Запись открыта прямо сейчас. Количество мест и баланс пар обновляются в реальном времени." />
-      <div class="grid gap-4 lg:grid-cols-2">
+      <div class="m-rail grid gap-4 lg:grid-cols-2" style="--rail-w: 86%">
         <article v-for="g in intakes" :key="g.title" class="card relative overflow-hidden p-5 sm:p-7">
           <div class="absolute -right-24 -top-24 h-64 w-64 rounded-full blur-3xl" :style="{ background: `color-mix(in srgb, ${g.direction.color} 22%, transparent)` }" aria-hidden="true" />
           <div class="relative">
@@ -208,8 +208,8 @@ function daysLabel(days: number[]) {
       </div>
     </section>
 
-    <!-- ───── Как это работает ───── -->
-    <section class="container-x py-10 md:py-14">
+    <!-- ───── Как это работает ───── (на телефоне скрыто: суть уже в hero и FAQ) -->
+    <section class="container-x hidden py-10 md:block md:py-14">
       <SectionHead eyebrow="Как это работает" title="От первого шага до первой вечеринки" />
       <ol class="grid gap-4 md:grid-cols-3">
         <li v-for="(s, i) in STEPS" :key="s.title" class="card relative p-6">
@@ -230,7 +230,7 @@ function daysLabel(days: number[]) {
           <h2 class="mt-3 text-[26px] font-extrabold sm:text-4xl">Нет партнёра — не беда</h2>
           <p class="mt-4 max-w-xl text-[15px] text-muted sm:text-base">Партнёр найдётся в студии, и не один: в социальных танцах принято меняться и делиться, поэтому на занятиях все танцуют со всеми. Так быстрее учишься вести и следовать — и знакомишься с людьми, которых иначе не встретил бы.</p>
         </div>
-        <div v-if="heroSession" class="relative rounded-3xl border border-line bg-bg/60 p-5 backdrop-blur">
+        <div v-if="heroSession" class="relative hidden rounded-3xl border border-line bg-bg/60 p-5 backdrop-blur md:block">
           <p class="text-xs font-bold uppercase tracking-widest text-faint">Баланс группы · {{ heroSession.template.title }}</p>
           <div class="mt-4 grid grid-cols-2 gap-3">
             <div class="rounded-2xl bg-sky/10 p-4"><div class="tabular font-display text-3xl font-extrabold text-sky">{{ heroSession.leaders }}</div><div class="mt-1 text-xs text-muted">партнёров записано</div></div>
@@ -262,21 +262,21 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Абонементы ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <SectionHead eyebrow="Абонементы" :title="`Занятие от ${money(minPerVisit)}`" text="Чем чаще танцуете, тем дешевле выходит каждое занятие. Возможна рассрочка.">
         <RouterLink :to="{ name: 'prices' }" class="btn btn-soft">Все абонементы <UiIcon name="arrow-right" :size="16" /></RouterLink>
       </SectionHead>
-      <PlanCalculator />
+      <PlanCalculator class="max-md:hidden" />
     </section>
 
     <!-- ───── Аренда залов ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <SectionHead eyebrow="Аренда залов" title="Два светлых зала в центре города" text="Для индивидуальных уроков, репетиций, мастер-классов и тренингов. Свободные часы видны онлайн — бронь занимает минуту.">
         <RouterLink :to="{ name: 'rent' }" class="btn btn-primary">Забронировать зал</RouterLink>
       </SectionHead>
       <div class="grid gap-4 md:grid-cols-2">
         <RouterLink v-for="h in db.halls" :key="h.id" :to="{ name: 'rent', query: { hall: h.id } }" class="card group flex flex-col gap-5 p-5 transition-colors hover:border-line-strong sm:flex-row sm:items-center sm:p-6">
-          <div class="relative grid h-32 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-2 sm:w-44" aria-hidden="true">
+          <div class="relative hidden h-32 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-2 sm:grid sm:w-44" aria-hidden="true">
             <div class="hall-floor" :style="{ width: `${(h.area / 75) * 78}%`, borderColor: h.color, background: `color-mix(in srgb, ${h.color} 14%, transparent)` }">
               <span class="tabular font-display text-lg font-extrabold">{{ h.area }} м²</span>
             </div>
@@ -292,9 +292,9 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── Услуги ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <SectionHead eyebrow="Ещё в студии" title="Для особых случаев" />
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="m-rail grid gap-4 md:grid-cols-3" style="--rail-w: 74%">
         <article v-for="s in SERVICES" :key="s.title" class="card flex flex-col p-6">
           <span class="grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-brand-ink"><UiIcon :name="s.icon" :size="22" /></span>
           <h3 class="mt-5 text-lg font-bold">{{ s.title }}</h3>
@@ -306,7 +306,7 @@ function daysLabel(days: number[]) {
     </section>
 
     <!-- ───── FAQ ───── -->
-    <section class="container-x py-10 md:py-14">
+    <section class="container-x py-7 md:py-14">
       <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <p class="eyebrow">Вопросы</p>

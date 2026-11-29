@@ -34,13 +34,13 @@ const TABS: { to: { name: string }; label: string; icon: IconName }[] = [
 <template>
   <div class="flex min-h-dvh flex-col">
     <header class="glass sticky top-0 z-40 border-x-0 border-t-0">
-      <div class="container-x flex h-16 items-center gap-4">
+      <div class="container-x flex h-14 items-center gap-4 md:h-16">
         <RouterLink :to="{ name: 'home' }" aria-label="На главную"><BrandLogo /></RouterLink>
         <nav class="ml-4 hidden items-center gap-1 lg:flex" aria-label="Основная навигация">
           <RouterLink v-for="n in NAV" :key="n.label" :to="n.to" class="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink" :class="{ '!text-ink bg-surface-2': route.name === (n.match ?? n.to.name) }">{{ n.label }}</RouterLink>
         </nav>
         <div class="ml-auto flex items-center gap-2">
-          <button class="btn btn-primary btn-sm sm:h-10 sm:px-4" @click="ui.openTrial()"><span class="hidden sm:inline">Пробный урок ·</span><span class="sm:hidden">Пробный ·</span> {{ STUDIO.trialPrice }} ₽</button>
+          <button class="btn btn-primary btn-sm hidden h-10 px-4 sm:inline-flex" @click="ui.openTrial()">Пробный урок · {{ STUDIO.trialPrice }} ₽</button>
           <RouterLink :to="{ name: 'cabinet' }" class="hidden items-center gap-2 rounded-xl border border-line py-1 pl-1 pr-3 text-sm font-semibold transition-colors hover:border-line-strong sm:inline-flex">
             <UiAvatar v-if="auth.me" :name="auth.me.name" :size="30" />
             <span v-else class="grid h-[30px] w-[30px] place-items-center rounded-full bg-surface-2"><UiIcon name="user" :size="16" /></span>
@@ -61,20 +61,20 @@ const TABS: { to: { name: string }; label: string; icon: IconName }[] = [
       <slot />
     </main>
 
-    <footer class="mt-20 border-t border-line pb-24 lg:pb-0">
-      <div class="container-x grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer class="mt-10 border-t border-line pb-24 md:mt-20 lg:pb-0">
+      <div class="container-x grid gap-8 py-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10 md:py-12">
         <div>
           <BrandLogo />
-          <p class="mt-4 max-w-xs text-sm text-muted">Парные социальные танцы в центре Петербурга. Приходите без партнёра и без опыта.</p>
+          <p class="mt-4 max-w-xs text-sm text-muted max-md:hidden">Парные социальные танцы в центре Петербурга. Приходите без партнёра и без опыта.</p>
           <p class="mt-4 max-w-xs rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-faint">Это концепт-прототип единой платформы студии, а не официальный сайт. Формы никуда не отправляются, клиенты и платежи вымышлены.</p>
         </div>
-        <div>
+        <div class="max-md:hidden">
           <h4 class="font-sans text-xs font-bold uppercase tracking-widest text-faint">Студия</h4>
           <ul class="mt-4 space-y-2.5 text-sm">
             <li v-for="n in NAV" :key="n.label"><RouterLink :to="n.to" class="text-muted hover:text-ink">{{ n.label }}</RouterLink></li>
           </ul>
         </div>
-        <div>
+        <div class="max-md:hidden">
           <h4 class="font-sans text-xs font-bold uppercase tracking-widest text-faint">Услуги</h4>
           <ul class="mt-4 space-y-2.5 text-sm text-muted">
             <li><button class="hover:text-ink" @click="ui.openTrial({ interest: 'wedding' })">Свадебный танец</button></li>

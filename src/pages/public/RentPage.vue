@@ -135,17 +135,17 @@ function slotLabel(s: Slot) {
 <template>
   <div class="container-x py-8 md:py-12">
     <header class="max-w-3xl">
-      <p class="eyebrow">Аренда залов</p>
-      <h1 class="h-display mt-3 text-[clamp(2rem,5vw,3.4rem)]">Забронируйте зал онлайн</h1>
-      <p class="mt-4 text-[15px] text-muted sm:text-base">Два просторных светлых зала на {{ STUDIO.address }} — почасово или на постоянной основе. Свободные часы видны сразу: выберите время, оплатите, и зал ваш.</p>
+      <p class="eyebrow max-md:hidden">Аренда залов</p>
+      <h1 class="h-display text-[clamp(1.75rem,5vw,3.4rem)] md:mt-3">Забронируйте зал онлайн</h1>
+      <p class="mt-4 text-[15px] text-muted max-md:hidden sm:text-base">Два просторных светлых зала на {{ STUDIO.address }} — почасово или на постоянной основе. Свободные часы видны сразу: выберите время, оплатите, и зал ваш.</p>
     </header>
 
     <!-- 1. зал -->
-    <section class="mt-8">
+    <section class="mt-6 md:mt-8">
       <h2 class="step"><span>1</span> Зал</h2>
-      <div class="mt-4 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Зал">
-        <button v-for="h in db.halls" :key="h.id" role="radio" :aria-checked="hallId === h.id" class="card relative flex flex-col gap-4 p-5 text-left transition-all sm:flex-row sm:items-center" :class="hallId === h.id ? 'hall-active' : 'hover:border-line-strong'" :style="{ '--c': h.color }" @click="hallId = h.id">
-          <div class="relative grid h-24 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-2 sm:h-28 sm:w-36" aria-hidden="true">
+      <div class="mt-4 grid grid-cols-2 gap-2.5 md:gap-3" role="radiogroup" aria-label="Зал">
+        <button v-for="h in db.halls" :key="h.id" role="radio" :aria-checked="hallId === h.id" class="card relative flex flex-col gap-4 p-3.5 text-left transition-all sm:flex-row sm:items-center sm:p-5" :class="hallId === h.id ? 'hall-active' : 'hover:border-line-strong'" :style="{ '--c': h.color }" @click="hallId = h.id">
+          <div class="relative hidden h-24 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-2 sm:grid sm:h-28 sm:w-36" aria-hidden="true">
             <div class="grid h-[72%] place-items-center rounded-xl border-[1.5px] border-dashed" :style="{ width: `${(h.area / 75) * 80}%`, borderColor: h.color, background: `color-mix(in srgb, ${h.color} 14%, transparent)` }">
               <span class="tabular font-display text-base font-extrabold">{{ h.area }} м²</span>
             </div>
@@ -153,18 +153,20 @@ function slotLabel(s: Slot) {
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <p class="text-xs font-bold uppercase tracking-widest text-faint">{{ h.subtitle }}</p>
-              <span v-if="hallId === h.id" class="badge badge-brand"><UiIcon name="check" :size="12" :stroke="3" /> выбран</span>
+              <span v-if="hallId === h.id" class="badge badge-brand"><UiIcon name="check" :size="12" :stroke="3" /><span class="max-sm:hidden"> выбран</span></span>
             </div>
-            <h3 class="mt-1 text-xl font-extrabold">{{ h.name }}</h3>
-            <p class="mt-1.5 text-[13px] text-muted">до {{ h.capacity }} человек · {{ h.features.join(' · ').toLowerCase() }}</p>
-            <p class="mt-2.5 text-sm"><b>{{ money(h.pricePerHour) }}</b><span class="text-muted">/час днём · </span><b>{{ money(h.peakPricePerHour) }}</b><span class="text-muted">/час вечером и в выходные</span></p>
+            <h3 class="mt-1 text-lg font-extrabold sm:text-xl">{{ h.name }}</h3>
+            <p class="mt-1 text-[13px] text-muted sm:hidden">{{ h.area }} м² · до {{ h.capacity }} чел.</p>
+            <p class="mt-1.5 text-[13px] text-muted max-sm:hidden">до {{ h.capacity }} человек · {{ h.features.join(' · ').toLowerCase() }}</p>
+            <p class="mt-2.5 text-sm max-sm:hidden"><b>{{ money(h.pricePerHour) }}</b><span class="text-muted">/час днём · </span><b>{{ money(h.peakPricePerHour) }}</b><span class="text-muted">/час вечером и в выходные</span></p>
+            <p class="mt-1.5 text-[13px] sm:hidden"><b>от {{ money(h.pricePerHour) }}</b><span class="text-muted">/час</span></p>
           </div>
         </button>
       </div>
     </section>
 
     <!-- 2. дата -->
-    <section class="mt-8">
+    <section class="mt-6 md:mt-8">
       <h2 class="step"><span>2</span> Дата</h2>
       <div class="scroll-x -mx-4 mt-4 px-4 md:mx-0 md:px-0">
         <div class="flex w-max gap-2" role="radiogroup" aria-label="Дата">
@@ -284,9 +286,9 @@ function slotLabel(s: Slot) {
     </section>
 
     <!-- оснащение и дорога -->
-    <section class="mt-12 md:mt-16">
+    <section class="mt-9 md:mt-16">
       <h2 class="text-2xl font-extrabold sm:text-3xl">Что есть в залах</h2>
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="m-rail mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" style="--rail-w: 62%">
         <div v-for="a in AMENITIES" :key="a.title" class="card p-5">
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-brand-ink"><UiIcon :name="a.icon" :size="19" /></span>
           <h3 class="mt-4 font-sans text-[15px] font-bold tracking-normal">{{ a.title }}</h3>

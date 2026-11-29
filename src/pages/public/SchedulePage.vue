@@ -21,6 +21,7 @@ const ui = useUi()
 const now = today()
 const selected = ref(now)
 const view = ref<'day' | 'week'>('day')
+const moreFilters = ref(false) // на телефоне уровень, преподаватель и зал спрятаны под кнопку «Фильтры»
 
 // фильтры
 const dir = ref<string>('all')
@@ -80,12 +81,12 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
 </script>
 
 <template>
-  <div class="container-x py-8 md:py-12">
+  <div class="container-x py-5 md:py-12">
     <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div>
-        <p class="eyebrow">Расписание</p>
-        <h1 class="h-display mt-3 text-[clamp(2rem,5vw,3.4rem)]">Выберите своё занятие</h1>
-        <p class="mt-3 max-w-xl text-[15px] text-muted">Свободные места и баланс пар обновляются сразу после каждой записи. Отменить запись можно не позднее чем за 3 часа.</p>
+        <p class="eyebrow max-md:hidden">Расписание</p>
+        <h1 class="h-display text-[clamp(1.75rem,5vw,3.4rem)] md:mt-3">Выберите своё занятие</h1>
+        <p class="mt-3 max-w-xl text-[15px] text-muted max-md:hidden">Свободные места и баланс пар обновляются сразу после каждой записи. Отменить запись можно не позднее чем за 3 часа.</p>
       </div>
       <div class="hidden rounded-xl border border-line bg-surface p-1 lg:flex" role="tablist" aria-label="Вид расписания">
         <button role="tab" :aria-selected="view === 'day'" class="h-9 rounded-lg px-4 text-sm font-semibold transition-colors" :class="view === 'day' ? 'bg-ink text-bg' : 'text-muted hover:text-ink'" @click="view = 'day'">День</button>
@@ -94,7 +95,7 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
     </header>
 
     <!-- подсказка: гостю — про пробный, ученику — про остаток на абонементе -->
-    <div v-if="!auth.clientId" class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-brand/30 bg-brand/8 p-4">
+    <div v-if="!auth.clientId" class="mt-6 hidden flex-wrap items-center md:flex gap-x-4 gap-y-3 rounded-2xl border border-brand/30 bg-brand/8 p-4">
       <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand-ink"><UiIcon name="sparkles" :size="20" /></span>
       <p class="min-w-0 flex-1 basis-56 text-sm"><b>Первый раз у нас?</b> <span class="text-muted">Запишитесь на любое занятие — первое посещение стоит {{ STUDIO.trialPrice }} ₽. Группы для начинающих отмечены «с нуля».</span></p>
       <button class="btn btn-primary btn-sm" @click="level = 'beginner'">Показать группы с нуля</button>
@@ -106,7 +107,7 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
     </div>
 
     <!-- неделя -->
-    <div class="mt-6 flex items-center justify-between gap-3">
+    <div class="mt-4 flex items-center justify-between gap-3 md:mt-6">
       <div class="flex items-center gap-1.5">
         <button class="btn btn-soft btn-icon btn-sm" :disabled="weekOffset <= -1" aria-label="Предыдущая неделя" @click="shiftWeek(-1)"><UiIcon name="chevron-left" :size="16" /></button>
         <button class="btn btn-soft btn-icon btn-sm" :disabled="weekOffset >= 4" aria-label="Следующая неделя" @click="shiftWeek(1)"><UiIcon name="chevron-right" :size="16" /></button>
@@ -137,11 +138,12 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
     <div class="mt-4 space-y-2.5">
       <div class="scroll-x -mx-4 px-4 md:mx-0 md:px-0">
         <div class="flex w-max gap-2">
+          <button class="chip md:hidden" :class="{ 'chip-active': moreFilters }" :aria-expanded="moreFilters" @click="moreFilters = !moreFilters"><UiIcon name="filter" :size="14" /> Фильтры</button>
           <button class="chip" :class="{ 'chip-active': dir === 'all' }" @click="dir = 'all'">Все направления</button>
           <button v-for="d in dirOptions" :key="d.id" class="chip" :class="{ 'chip-active': dir === d.id }" @click="dir = dir === d.id ? 'all' : d.id"><i class="dot" :style="{ color: d.color }" />{{ d.public ? d.title : d.titleRu }}</button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex-wrap items-center gap-2" :class="moreFilters ? 'flex' : 'hidden md:flex'">
         <div class="scroll-x -mx-4 max-w-[100vw] px-4 md:mx-0 md:px-0">
           <div class="flex w-max gap-2">
             <button v-for="[id, l] in levelOptions" :key="id" class="chip" :class="{ 'chip-active': level === id }" @click="level = level === id ? 'all' : id">{{ l.label }}</button>
@@ -160,10 +162,10 @@ const visitsLeft = computed(() => (auth.clientId ? billing.visitsAvailable(auth.
     </div>
 
     <!-- День -->
-    <section v-if="view === 'day'" class="mt-8">
+    <section v-if="view === 'day'" class="mt-6 md:mt-8">
       <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 class="text-xl font-bold sm:text-2xl">{{ selected === now ? 'Сегодня' : WEEKDAYS_LONG[day.weekday - 1] }}<span class="font-sans text-base font-medium tracking-normal text-muted">, {{ fmtDate(selected) }}</span></h2>
-        <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+        <p class="hidden flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted md:flex">
           Баланс пар:
           <span class="inline-flex items-center gap-1.5"><i class="dot text-sky" /> партнёры</span>
           <span class="inline-flex items-center gap-1.5"><i class="dot text-brand" /> партнёрши</span>

@@ -69,7 +69,7 @@ const hasBeginner = computed(() => !!direction.value && db.templates.some((t) =>
       </div>
     </section>
 
-    <section class="container-x grid gap-10 py-12 md:py-16 lg:grid-cols-[1.25fr_0.75fr]">
+    <section class="container-x grid gap-8 py-8 md:gap-10 md:py-16 lg:grid-cols-[1.25fr_0.75fr]">
       <div>
         <h2 class="text-2xl font-extrabold sm:text-3xl">О танце</h2>
         <div class="mt-5 space-y-4 text-base leading-relaxed text-muted sm:text-[17px]">
@@ -100,7 +100,7 @@ const hasBeginner = computed(() => !!direction.value && db.templates.some((t) =>
 
     <section class="container-x py-6 md:py-10">
       <h2 class="text-2xl font-extrabold sm:text-3xl">Преподаватели направления</h2>
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="m-rail mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" style="--rail-w: 72%">
         <RouterLink v-for="t in teachers" :key="t.id" :to="{ name: 'teachers', query: { t: t.id } }" class="card flex items-center gap-4 p-4 transition-colors hover:border-line-strong">
           <UiAvatar :name="t.name" :hue="t.hue" :size="60" />
           <div class="min-w-0">
@@ -112,12 +112,12 @@ const hasBeginner = computed(() => !!direction.value && db.templates.some((t) =>
       </div>
     </section>
 
-    <section id="classes" class="container-x scroll-mt-24 py-12 md:py-16">
+    <section id="classes" class="container-x scroll-mt-24 py-8 md:py-16">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h2 class="text-2xl font-extrabold sm:text-3xl">Ближайшие занятия</h2>
         <RouterLink :to="{ name: 'schedule' }" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">Всё расписание <UiIcon name="chevron-right" :size="16" /></RouterLink>
       </div>
-      <div v-if="sessions.length" class="grid gap-3 xl:grid-cols-2">
+      <div v-if="sessions.length" class="grid gap-3 max-md:[&>*:nth-child(n+4)]:hidden xl:grid-cols-2">
         <SessionCard v-for="s in sessions" :key="s.key" :session="s" :show-date="fmtDayHuman(s.date)" />
       </div>
       <p v-else class="card p-8 text-center text-sm text-muted">На ближайшую неделю занятий по этому направлению нет — оставьте заявку, и мы сообщим о новом наборе.</p>

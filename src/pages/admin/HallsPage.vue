@@ -149,7 +149,7 @@ const upcoming = computed(() =>
       <button class="btn btn-primary" @click="newBooking"><UiIcon name="plus" :size="17" /> Новая бронь</button>
     </PageHead>
 
-    <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="m-rail mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" style="--rail-w: 46%">
       <div class="card card-pad">
         <div class="text-xs font-semibold text-faint">Загрузка залов · 7 дней</div>
         <div class="tabular mt-1.5 font-display text-2xl font-bold">{{ halls.utilization.percent }}%</div>
@@ -178,7 +178,7 @@ const upcoming = computed(() =>
         <h2 class="font-sans text-base font-bold tracking-normal">Ждут подтверждения</h2>
         <span class="text-xs text-muted">Слот удерживается за клиентом. После онлайн-оплаты бронь подтверждается вебхуком автоматически.</span>
       </div>
-      <TransitionGroup name="list" tag="ul" class="relative grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <TransitionGroup name="list" tag="ul" class="m-rail relative grid gap-3 sm:grid-cols-2 xl:grid-cols-3" style="--rail-w: 84%">
         <li v-for="b in halls.pending" :key="b.id" class="card border-sun/30 p-3.5">
           <button class="block w-full text-left" @click="show(b)">
             <div class="flex items-start justify-between gap-2">

@@ -44,9 +44,9 @@ function individual(t: Teacher) {
 <template>
   <div class="container-x py-8 md:py-12">
     <header class="max-w-3xl">
-      <p class="eyebrow">Команда</p>
-      <h1 class="h-display mt-3 text-[clamp(2rem,5vw,3.4rem)]">Преподаватели</h1>
-      <p class="mt-4 text-[15px] text-muted sm:text-base">Молодая команда харизматичных педагогов: сильные танцоры России и профессионалы из Бразилии. Группы ведут парами, чтобы и партнёры, и партнёрши получали внимание.</p>
+      <p class="eyebrow max-md:hidden">Команда</p>
+      <h1 class="h-display text-[clamp(1.75rem,5vw,3.4rem)] md:mt-3">Преподаватели</h1>
+      <p class="mt-4 text-[15px] text-muted max-md:hidden sm:text-base">Молодая команда харизматичных педагогов: сильные танцоры России и профессионалы из Бразилии. Группы ведут парами, чтобы и партнёры, и партнёрши получали внимание.</p>
     </header>
 
     <div class="scroll-x -mx-4 mt-7 px-4 md:mx-0 md:px-0">
@@ -56,17 +56,18 @@ function individual(t: Teacher) {
       </div>
     </div>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <button v-for="t in list" :key="t.id" class="card group relative flex flex-col overflow-hidden p-5 text-left transition-all hover:-translate-y-1 hover:border-line-strong" @click="open(t)">
+    <div class="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <button v-for="t in list" :key="t.id" class="card group relative flex flex-col overflow-hidden p-3.5 text-left sm:p-5 transition-all hover:-translate-y-1 hover:border-line-strong" @click="open(t)">
         <div class="absolute inset-x-0 top-0 h-24 opacity-60" aria-hidden="true" :style="{ background: `linear-gradient(180deg, hsl(${t.hue} 85% 55% / 0.22), transparent)` }" />
         <div class="relative flex items-end justify-between">
-          <UiAvatar :name="t.name" :hue="t.hue" :size="88" />
-          <span class="grid h-9 w-9 place-items-center rounded-full bg-surface-2 text-muted transition-colors group-hover:bg-ink group-hover:text-bg"><UiIcon name="arrow-up-right" :size="16" /></span>
+          <UiAvatar :name="t.name" :hue="t.hue" :size="88" class="max-sm:!h-14 max-sm:!w-14 max-sm:!text-lg" />
+          <span class="hidden h-9 w-9 place-items-center rounded-full bg-surface-2 text-muted transition-colors group-hover:bg-ink group-hover:text-bg sm:grid"><UiIcon name="arrow-up-right" :size="16" /></span>
         </div>
-        <h2 class="relative mt-4 text-xl font-extrabold">{{ t.name }}</h2>
-        <p v-if="t.fullName" class="relative text-xs text-faint">{{ t.fullName }}</p>
-        <p class="relative mt-2 flex-1 text-sm text-muted">{{ t.bio }}</p>
-        <div class="relative mt-4 flex flex-wrap gap-1.5">
+        <h2 class="relative mt-3 text-base font-extrabold sm:mt-4 sm:text-xl">{{ t.name }}</h2>
+        <p v-if="t.fullName" class="relative text-xs text-faint max-sm:hidden">{{ t.fullName }}</p>
+        <p class="relative mt-1 text-xs text-muted sm:hidden">{{ t.styles }}</p>
+        <p class="relative mt-2 flex-1 text-sm text-muted max-sm:hidden">{{ t.bio }}</p>
+        <div class="relative mt-4 hidden flex-wrap gap-1.5 sm:flex">
           <span v-for="d in dirsOf(t)" :key="d.id" class="badge" :style="{ color: d.color, background: `color-mix(in srgb, ${d.color} 14%, transparent)` }">{{ d.public ? d.title : d.titleRu }}</span>
         </div>
       </button>

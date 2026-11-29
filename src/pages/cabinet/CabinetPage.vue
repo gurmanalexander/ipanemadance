@@ -238,7 +238,7 @@ const visitWord = (n: number) => plural(n, VISITS)
           </dl>
         </section>
 
-        <section class="card card-pad" aria-label="Контакты студии">
+        <section class="card card-pad max-md:hidden" aria-label="Контакты студии">
           <h2 class="font-sans text-base font-bold tracking-normal">Студия</h2>
           <ul class="mt-3 space-y-2 text-[13px] text-muted">
             <li class="flex gap-2"><UiIcon name="pin" :size="15" class="mt-0.5" /> {{ STUDIO.address }}</li>

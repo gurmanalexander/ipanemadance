@@ -149,7 +149,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
     </PageHead>
 
     <!-- сводка -->
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div class="m-rail grid grid-cols-2 gap-3 md:grid-cols-4" style="--rail-w: 46%">
       <div v-for="t in tiles" :key="t.label" class="card p-4">
         <div class="text-xs font-semibold text-faint">{{ t.label }}</div>
         <div class="tabular mt-1.5 font-display text-xl font-bold sm:text-2xl" :class="t.tone">{{ t.value }}</div>
@@ -159,7 +159,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
 
     <!-- коннекторы -->
     <h2 class="mb-3 mt-8 font-sans text-base font-bold tracking-normal">Подключённые системы</h2>
-    <div class="grid gap-3 lg:grid-cols-2">
+    <div class="m-rail grid gap-3 lg:grid-cols-2" style="--rail-w: 88%">
       <article v-for="i in db.integrations" :key="i.id" class="card card-pad" :class="i.enabled ? '' : 'opacity-70'">
         <div class="flex items-start gap-3">
           <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-base font-extrabold text-white" :style="{ background: i.color }">{{ i.title[0] }}</span>
@@ -214,7 +214,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
 
     <!-- симулятор входящих -->
     <h2 class="mb-3 mt-8 font-sans text-base font-bold tracking-normal">Симулятор входящих вебхуков</h2>
-    <div class="grid gap-3 md:grid-cols-3">
+    <div class="m-rail grid gap-3 md:grid-cols-3" style="--rail-w: 76%">
       <button v-for="s in SIMS" :key="s.id" class="card card-pad group text-left transition-colors hover:border-line-strong" @click="runSim(s)">
         <div class="flex items-center gap-3">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :style="{ background: `color-mix(in srgb, ${byId.get(s.from)?.color} 18%, transparent)`, color: byId.get(s.from)?.color }"><UiIcon :name="s.icon" /></span>
@@ -275,7 +275,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
     <!-- принципы -->
     <h2 class="mb-1 mt-10 text-xl font-bold">Как обеспечена корректность обмена</h2>
     <p class="mb-4 max-w-2xl text-sm text-muted">Шесть правил, по которым построена шина событий. В прототипе они работают в браузере, на бэкенде — это таблицы outbox и журнал вебхуков плюс воркеры очереди.</p>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="m-rail grid gap-3 sm:grid-cols-2 xl:grid-cols-3" style="--rail-w: 78%">
       <div v-for="(p, n) in PRINCIPLES" :key="p.title" class="card card-pad">
         <div class="flex items-center gap-3">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand-ink"><UiIcon :name="p.icon" /></span>

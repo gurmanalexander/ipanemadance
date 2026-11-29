@@ -17,14 +17,16 @@ export interface TrialPreset {
 }
 export type CheckoutTarget = { kind: 'plan'; planId: ID } | { kind: 'booking'; bookingId: ID } | { kind: 'certificate'; amount: number }
 
+// Ключ с версией: смена темы по умолчанию не должна упираться в старое сохранённое значение
+const THEME_KEY = 'ipanema-theme-v2'
 function readTheme(): 'dark' | 'light' {
   try {
-    const t = localStorage.getItem('ipanema-theme')
+    const t = localStorage.getItem(THEME_KEY)
     if (t === 'light' || t === 'dark') return t
   } catch {
     /* ignore */
   }
-  return 'dark'
+  return 'light'
 }
 
 export const useUi = defineStore('ui', () => {
@@ -36,7 +38,7 @@ export const useUi = defineStore('ui', () => {
       document.documentElement.dataset.theme = t
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b0710' : '#faf6f4')
       try {
-        localStorage.setItem('ipanema-theme', t)
+        localStorage.setItem(THEME_KEY, t)
       } catch {
         /* ignore */
       }

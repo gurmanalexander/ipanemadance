@@ -78,7 +78,7 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
     </PageHead>
 
     <!-- KPI -->
-    <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Ключевые показатели">
+    <section class="m-rail grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" style="--rail-w: 46%" aria-label="Ключевые показатели">
       <StatTile class="col-span-2 md:col-span-1" label="Выручка, 30 дней" icon="wallet" :value="moneyShort(billing.kpi.revenue30)" :delta="billing.kpi.revenueDelta" delta-label="к прошлым 30 дням" />
       <StatTile label="Абонементы" icon="ticket" :value="String(billing.kpi.activeSubs)" :hint="`ср. чек ${money(billing.kpi.avgCheck)}`" />
       <StatTile label="Заявки в работе" icon="inbox" :value="String(crm.funnel.inWork)" :hint="`конверсия в покупку ${crm.funnel.conversion}%`" />

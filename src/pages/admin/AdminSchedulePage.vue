@@ -177,8 +177,8 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
               <button
                 v-for="s in d.sessions"
                 :key="s.key"
-                class="absolute overflow-hidden rounded-lg px-1.5 py-1 text-left transition-[filter,box-shadow] hover:z-10 hover:shadow-pop hover:brightness-110"
-                :class="s.isPast ? 'opacity-50' : ''"
+                class="absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg py-1 pl-[5px] pr-[3px] text-left transition-[filter,box-shadow] hover:z-10 hover:shadow-pop hover:brightness-110"
+                :class="s.isPast ? 'opacity-65' : ''"
                 :style="blockStyle(s)"
                 :title="`${s.time} · ${s.template.title} · ${s.hall.name} · ${s.booked}/${s.template.capacity}`"
                 @click="openKey = s.key"
@@ -188,9 +188,9 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
                     <span class="tabular text-[10.5px] font-bold text-muted">{{ s.time }}</span>
                     <i v-if="s.isLive" class="dot dot-live text-bad" style="width: 5px; height: 5px" />
                   </div>
-                  <div class="line-clamp-2 text-[11px] font-bold leading-[1.15]">{{ compact(s).head }}</div>
-                  <div class="truncate text-[10px] leading-tight text-muted">{{ compact(s).tail }}</div>
-                  <div class="tabular absolute bottom-[9px] left-1.5 text-[10px] font-bold" :class="s.free <= 2 ? 'text-sun' : 'text-muted'">{{ s.booked }}/{{ s.template.capacity }}</div>
+                  <div class="line-clamp-2 text-[10.5px] font-bold leading-[1.15] tracking-tight">{{ compact(s).head }}</div>
+                  <div v-if="compact(s).tail" class="truncate text-[10px] leading-tight text-muted">{{ compact(s).tail }}</div>
+                  <div class="tabular mb-[5px] mt-auto text-[10px] font-bold leading-none" :class="s.free <= 2 ? 'text-sun' : 'text-muted'">{{ s.booked }}/{{ s.template.capacity }}</div>
                 </template>
                 <template v-else>
                   <div class="flex items-center gap-1">

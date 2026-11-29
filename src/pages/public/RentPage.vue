@@ -173,11 +173,11 @@ function slotLabel(s: Slot) {
             :key="d"
             role="radio"
             :aria-checked="date === d"
-            class="flex w-[64px] shrink-0 flex-col items-center rounded-2xl border py-2.5 transition-all"
+            class="flex w-[68px] shrink-0 flex-col items-center rounded-2xl border py-2.5 transition-all"
             :class="date === d ? 'border-transparent bg-ink text-bg' : 'border-line bg-surface hover:border-line-strong'"
             @click="date = d"
           >
-            <span class="text-[11px] font-bold uppercase tracking-wider" :class="date === d ? '' : weekdayOf(d) >= 6 ? 'text-brand-ink' : 'text-faint'">{{ d === now ? 'сегодня' : WEEKDAYS_SHORT[weekdayOf(d) - 1] }}</span>
+            <span class="text-[11px] font-bold uppercase" :class="[d === now ? 'text-[10px] tracking-normal' : 'tracking-wider', date === d ? '' : weekdayOf(d) >= 6 ? 'text-brand-ink' : 'text-faint']">{{ d === now ? 'сегодня' : WEEKDAYS_SHORT[weekdayOf(d) - 1] }}</span>
             <span class="tabular mt-0.5 font-display text-lg font-bold leading-tight">{{ Number(d.slice(8)) }}</span>
             <span class="mt-0.5 text-[10.5px] font-semibold" :class="date === d ? 'opacity-70' : freeByDate.get(d) ? 'text-ok' : 'text-faint'">{{ freeByDate.get(d) ? `${freeByDate.get(d)} ч` : 'занято' }}</span>
           </button>

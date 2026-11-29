@@ -5,7 +5,7 @@ import { addDays, diffDays, timeToMin, today, toISO, weekdayOf } from '@/lib/dat
 import { hashHex, mulberry32 } from '@/lib/format'
 import { directions, halls, integrations, plans, teachers, templates } from './catalog'
 
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 export const DEMO_CLIENT_ID = 'c_demo'
 
 const F_NAMES = ['Анна', 'Мария', 'Екатерина', 'Ольга', 'Дарья', 'Алина', 'Ксения', 'Полина', 'Виктория', 'Елена', 'Наталья', 'Юлия', 'София', 'Вера', 'Ирина', 'Татьяна', 'Алиса', 'Кира', 'Диана', 'Валерия', 'Марина', 'Евгения', 'Надежда', 'Лилия']

@@ -112,7 +112,8 @@ function remove() {
         </div>
         <div class="rounded-2xl border border-line bg-surface-2 p-3">
           <div class="text-[11.5px] font-semibold text-faint">Пришли</div>
-          <div class="tabular mt-1 font-display text-xl font-bold text-ok">{{ attended }}<span v-if="missed" class="text-sm font-semibold text-faint"> · не пришли {{ missed }}</span></div>
+          <div class="tabular mt-1 font-display text-xl font-bold text-ok">{{ attended }}</div>
+          <div v-if="missed" class="tabular text-[11.5px] text-faint">не пришли: {{ missed }}</div>
         </div>
         <div class="rounded-2xl border border-line bg-surface-2 p-3">
           <div class="text-[11.5px] font-semibold text-faint">Свободно</div>
@@ -144,7 +145,7 @@ function remove() {
       </div>
 
       <div>
-        <div class="mb-2 flex items-baseline justify-between gap-3">
+        <div class="mb-2 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <h4 class="font-sans text-sm font-bold tracking-normal">Состав группы</h4>
           <span class="text-xs text-faint">{{ canMark ? 'Отметка посещения списывает занятие с абонемента' : 'Отметка откроется в день занятия' }}</span>
         </div>
@@ -171,8 +172,8 @@ function remove() {
     </div>
 
     <template v-if="session" #footer>
-      <button class="btn btn-danger mr-auto" @click="remove"><UiIcon name="trash" :size="16" /> {{ confirmDelete ? 'Точно удалить?' : 'Удалить из сетки' }}</button>
-      <button class="btn btn-soft" @click="emit('edit', session.template)"><UiIcon name="edit" :size="16" /> Изменить шаблон</button>
+      <button class="btn btn-danger flex-1 sm:mr-auto sm:flex-none" @click="remove"><UiIcon name="trash" :size="16" /> {{ confirmDelete ? 'Точно удалить?' : 'Удалить из сетки' }}</button>
+      <button class="btn btn-soft flex-1 sm:flex-none" @click="emit('edit', session.template)"><UiIcon name="edit" :size="16" /> Изменить</button>
     </template>
   </UiModal>
 </template>

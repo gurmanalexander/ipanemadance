@@ -240,29 +240,28 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
         </div>
       </div>
 
-      <div class="hidden border-y border-line px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-faint lg:grid lg:grid-cols-[28px_104px_minmax(0,168px)_minmax(0,1fr)_150px_48px_44px_64px_86px] lg:gap-3">
-        <span /><span>Система</span><span>Событие</span><span>Что произошло</span><span>Статус</span><span class="text-right">Попытки</span><span class="text-right">Код</span><span class="text-right">Время</span><span class="text-right">Когда</span>
+      <div class="hidden border-y border-line px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-faint lg:grid lg:grid-cols-[28px_100px_minmax(0,150px)_minmax(0,1fr)_136px_52px_40px_82px] lg:gap-3">
+        <span /><span>Система</span><span>Событие</span><span>Что произошло</span><span>Статус</span><span class="text-right">Попытки</span><span class="text-right">Код</span><span class="text-right">Когда</span>
       </div>
       <TransitionGroup name="list" tag="div" class="relative border-t border-line lg:border-t-0">
         <button
           v-for="d in rows"
           :key="d.id"
-          class="grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-3 text-left text-[13px] transition-colors last:border-b-0 hover:bg-surface-2 lg:grid-cols-[28px_104px_minmax(0,168px)_minmax(0,1fr)_150px_48px_44px_64px_86px]"
+          class="grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-3 text-left text-[13px] transition-colors last:border-b-0 hover:bg-surface-2 lg:grid-cols-[28px_100px_minmax(0,150px)_minmax(0,1fr)_136px_52px_40px_82px]"
           @click="openId = d.id"
         >
           <span class="grid h-7 w-7 place-items-center rounded-lg" :class="d.direction === 'out' ? 'bg-sky/15 text-sky' : 'bg-violet/15 text-violet'" :title="d.direction === 'out' ? 'Исходящий запрос' : 'Входящий вебхук'">
             <UiIcon :name="d.direction === 'out' ? 'arrow-up-right' : 'inbox'" :size="14" />
           </span>
           <span class="flex min-w-0 items-center gap-1.5 font-semibold"><i class="dot shrink-0" :style="{ color: byId.get(d.integrationId)?.color, width: '6px', height: '6px' }" /><span class="truncate">{{ byId.get(d.integrationId)?.title }}</span></span>
-          <span class="justify-self-end lg:order-none lg:col-start-5 lg:justify-self-start">
+          <span class="justify-self-end lg:col-start-5 lg:row-start-1 lg:justify-self-start">
             <span class="badge" :class="statusOf(d).badge"><span v-if="d.status === 'pending'" class="spinner" style="width: 11px; height: 11px" />{{ statusOf(d).label }}</span>
           </span>
           <code class="col-span-2 col-start-2 truncate font-mono text-xs text-muted lg:col-span-1 lg:col-start-3 lg:row-start-1">{{ d.eventType }}</code>
           <span class="col-span-2 col-start-2 truncate lg:col-span-1 lg:col-start-4 lg:row-start-1">{{ d.summary }}</span>
           <span class="tabular hidden text-right text-muted lg:col-start-6 lg:row-start-1 lg:block" :class="d.attempts > 1 ? '!text-sun' : ''">{{ d.attempts }}/{{ d.maxAttempts }}</span>
           <span class="tabular hidden text-right lg:col-start-7 lg:row-start-1 lg:block" :class="!d.responseCode ? 'text-faint' : d.responseCode >= 400 ? 'text-bad' : 'text-ok'">{{ d.responseCode ?? '—' }}</span>
-          <span class="tabular hidden text-right text-muted lg:col-start-8 lg:row-start-1 lg:block">{{ d.durationMs ? `${d.durationMs} мс` : '—' }}</span>
-          <span class="tabular col-span-2 col-start-2 text-xs text-faint lg:col-span-1 lg:col-start-9 lg:row-start-1 lg:text-right" :title="fmtClock(d.createdAt)">
+          <span class="tabular col-span-2 col-start-2 text-xs text-faint lg:col-span-1 lg:col-start-8 lg:row-start-1 lg:text-right" :title="`${fmtClock(d.createdAt)}${d.durationMs ? ` · ${d.durationMs} мс` : ''}`">
             {{ ago(d.createdAt) }}<span class="lg:hidden"> · попытки {{ d.attempts }}/{{ d.maxAttempts }}<template v-if="d.responseCode"> · код {{ d.responseCode }}</template></span>
           </span>
         </button>

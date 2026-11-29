@@ -78,7 +78,7 @@ function buyCertificate() {
     </section>
 
     <!-- пробный -->
-    <section v-if="trial" class="relative mt-7 overflow-hidden rounded-[28px] p-6 text-white sm:p-8" style="background: linear-gradient(120deg, #ff0096 0%, #ff6a3d 70%, #ffb23e 120%)">
+    <section v-if="trial && !sub" class="relative mt-7 overflow-hidden rounded-[28px] p-6 text-white sm:p-8" style="background: linear-gradient(120deg, #ff0096 0%, #ff6a3d 70%, #ffb23e 120%)">
       <div class="relative flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
         <div class="max-w-xl">
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Для новых учеников</p>

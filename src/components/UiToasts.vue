@@ -9,7 +9,7 @@ const COLOR = { ok: 'text-ok', info: 'text-sky', warn: 'text-warn', bad: 'text-b
 
 <template>
   <Teleport to="body">
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 p-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-0 sm:items-end sm:p-6" aria-live="polite">
+    <div class="pointer-events-none fixed inset-x-0 top-12 z-[100] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-0 sm:items-end sm:px-6" aria-live="polite">
       <TransitionGroup name="list">
         <div v-for="t in ui.toasts" :key="t.id" class="glass pointer-events-auto flex w-full max-w-[380px] items-start gap-3 rounded-2xl p-3.5 shadow-pop" role="status" @click="ui.dismiss(t.id)">
           <UiIcon :name="ICON[t.kind]" :class="COLOR[t.kind]" :size="20" class="mt-0.5" />

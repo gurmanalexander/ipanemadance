@@ -1,6 +1,7 @@
 # Публикация демо на GitHub Pages. Запускается ТОЛЬКО вручную (Actions → Deploy demo → Run workflow),
 # чтобы прототип не оказался в открытом доступе без явного решения.
-# Перед первым запуском: Settings → Pages → Source: «GitHub Actions».
+# Pages включается автоматически (configure-pages, enablement). Если шаг упадёт из-за прав —
+# включите вручную: Settings → Pages → Source: «GitHub Actions».
 name: Deploy demo to GitHub Pages
 
 on:
@@ -24,6 +25,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

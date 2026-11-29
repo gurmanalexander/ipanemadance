@@ -31,7 +31,7 @@ onMounted(() => {
 onBeforeUnmount(() => ro?.disconnect())
 
 const H = 250
-const M = { top: 10, right: 4, bottom: 26, left: 46 }
+const M = { top: 10, right: 4, bottom: 26, left: 58 }
 const view = ref<'chart' | 'table'>('chart')
 const active = ref<number | null>(null)
 

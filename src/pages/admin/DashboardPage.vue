@@ -79,11 +79,11 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
 
     <!-- KPI -->
     <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Ключевые показатели">
-      <StatTile class="col-span-2 md:col-span-1" label="Выручка за 30 дней" icon="wallet" :value="moneyShort(billing.kpi.revenue30)" :delta="billing.kpi.revenueDelta" delta-label="к прошлым 30 дням" />
-      <StatTile label="Активные абонементы" icon="ticket" :value="String(billing.kpi.activeSubs)" :hint="`средний чек ${money(billing.kpi.avgCheck)}`" />
+      <StatTile class="col-span-2 md:col-span-1" label="Выручка, 30 дней" icon="wallet" :value="moneyShort(billing.kpi.revenue30)" :delta="billing.kpi.revenueDelta" delta-label="к прошлым 30 дням" />
+      <StatTile label="Абонементы" icon="ticket" :value="String(billing.kpi.activeSubs)" :hint="`активных · ср. чек ${money(billing.kpi.avgCheck)}`" />
       <StatTile label="Заявки в работе" icon="inbox" :value="String(crm.funnel.inWork)" :hint="`конверсия в покупку ${crm.funnel.conversion}%`" />
-      <StatTile label="Загрузка групп, 7 дней" icon="users" :value="`${schedule.occupancy7}%`" :meter="schedule.occupancy7" hint="посещения / вместимость" />
-      <StatTile label="Загрузка залов, 7 дней" icon="door" :value="`${halls.utilization.percent}%`" :meter="halls.utilization.percent" :hint="`свободно ${halls.utilization.freeHours} ч`" />
+      <StatTile label="Загрузка групп" icon="users" :value="`${schedule.occupancy7}%`" :meter="schedule.occupancy7" hint="за 7 дней" />
+      <StatTile label="Загрузка залов" icon="door" :value="`${halls.utilization.percent}%`" :meter="halls.utilization.percent" :hint="`на 7 дней · свободно ${halls.utilization.freeHours} ч`" />
     </section>
 
     <section class="mt-3 grid gap-3 xl:grid-cols-[1.65fr_1fr]">
@@ -122,6 +122,7 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
     </section>
 
     <section class="mt-3 grid gap-3 xl:grid-cols-[1.65fr_1fr]">
+      <div class="grid min-w-0 content-start gap-3">
       <!-- Сегодня в студии -->
       <div class="card min-w-0">
         <div class="flex items-baseline justify-between gap-3 px-[18px] pt-[18px] md:px-[22px] md:pt-[22px]">
@@ -156,7 +157,25 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
         </div>
       </div>
 
-      <div class="grid min-w-0 gap-3">
+        <!-- Лента событий -->
+      <div class="card card-pad min-w-0">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="font-sans text-base font-bold tracking-normal">Лента событий</h2>
+          <RouterLink :to="{ name: 'admin-integrations' }" class="text-[13px] font-semibold text-brand-ink">Журнал</RouterLink>
+        </div>
+        <ul class="mt-3 space-y-3">
+          <li v-for="e in events" :key="e.id" class="flex items-start gap-2.5">
+            <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted"><UiIcon :name="EVENT_ICON[e.type] ?? 'bolt'" :size="14" /></span>
+            <div class="min-w-0 flex-1">
+              <div class="line-clamp-2 text-[13px] leading-snug">{{ e.summary }}</div>
+              <div class="mt-0.5 text-[11.5px] text-faint"><code class="font-mono">{{ e.type }}</code> · {{ fmtAgo(e.createdAt) }}</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+      </div>
+
+      <div class="grid min-w-0 content-start gap-3">
         <!-- Требуют внимания -->
         <div class="card card-pad min-w-0">
           <div class="flex items-center gap-2">
@@ -192,22 +211,6 @@ const attentionCount = computed(() => billing.kpi.expiring.length + halls.pendin
           </div>
         </div>
 
-        <!-- Лента событий -->
-        <div class="card card-pad min-w-0">
-          <div class="flex items-baseline justify-between gap-3">
-            <h2 class="font-sans text-base font-bold tracking-normal">Лента событий</h2>
-            <RouterLink :to="{ name: 'admin-integrations' }" class="text-[13px] font-semibold text-brand-ink">Журнал</RouterLink>
-          </div>
-          <ul class="mt-3 space-y-3">
-            <li v-for="e in events" :key="e.id" class="flex items-start gap-2.5">
-              <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted"><UiIcon :name="EVENT_ICON[e.type] ?? 'bolt'" :size="14" /></span>
-              <div class="min-w-0 flex-1">
-                <div class="line-clamp-2 text-[13px] leading-snug">{{ e.summary }}</div>
-                <div class="mt-0.5 text-[11.5px] text-faint"><code class="font-mono">{{ e.type }}</code> · {{ fmtAgo(e.createdAt) }}</div>
-              </div>
-            </li>
-          </ul>
-        </div>
       </div>
     </section>
   </div>

@@ -251,7 +251,7 @@ function daysLabel(days: number[]) {
       </div>
       <div class="scroll-x">
         <div class="container-x flex gap-3 lg:grid lg:grid-cols-6">
-          <RouterLink v-for="t in db.teachers" :key="t.id" :to="{ name: 'teachers' }" class="card flex w-[156px] shrink-0 flex-col items-center p-5 text-center transition-colors hover:border-line-strong lg:w-auto">
+          <RouterLink v-for="t in db.teachers" :key="t.id" :to="{ name: 'teachers', query: { t: t.id } }" class="card flex w-[156px] shrink-0 flex-col items-center p-5 text-center transition-colors hover:border-line-strong lg:w-auto">
             <UiAvatar :name="t.name" :hue="t.hue" :size="84" />
             <b class="mt-3.5 text-[15px]">{{ t.name }}</b>
             <span class="mt-1 text-xs leading-snug text-muted">{{ t.styles }}</span>

@@ -133,11 +133,11 @@ const visitWord = (n: number) => plural(n, VISITS)
     <!-- приветствие -->
     <header class="flex flex-wrap items-center gap-4">
       <UiAvatar :name="me.name" :size="56" />
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[160px] flex-1">
         <p class="eyebrow">Личный кабинет</p>
         <h1 class="mt-1.5 text-2xl font-bold sm:text-3xl">Привет, {{ firstName }}</h1>
       </div>
-      <RouterLink :to="{ name: 'schedule' }" class="btn btn-primary"><UiIcon name="plus" :size="16" /> Записаться на занятие</RouterLink>
+      <RouterLink :to="{ name: 'schedule' }" class="btn btn-primary w-full sm:w-auto"><UiIcon name="plus" :size="16" /> Записаться на занятие</RouterLink>
     </header>
 
     <nav class="scroll-x -mx-4 mt-6 flex gap-1.5 px-4 md:mx-0 md:px-0" role="tablist" aria-label="Разделы кабинета">
@@ -145,8 +145,8 @@ const visitWord = (n: number) => plural(n, VISITS)
     </nav>
 
     <!-- ── Обзор ── -->
-    <div v-if="tab === 'overview'" class="mt-5 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-      <div class="grid min-w-0 gap-4">
+    <div v-if="tab === 'overview'" class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div class="grid min-w-0 grid-cols-1 gap-4">
         <!-- абонемент -->
         <section class="card relative overflow-hidden card-pad" aria-label="Текущий абонемент">
           <div class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-25 blur-3xl" style="background: radial-gradient(circle, var(--brand), transparent 70%)" />
@@ -208,7 +208,7 @@ const visitWord = (n: number) => plural(n, VISITS)
         </section>
       </div>
 
-      <div class="grid min-w-0 content-start gap-4">
+      <div class="grid min-w-0 grid-cols-1 content-start gap-4">
         <!-- QR -->
         <section class="card card-pad flex items-center gap-4 lg:flex-col lg:items-stretch lg:text-center" aria-label="QR для входа">
           <PseudoQr :value="me.id" class="h-[116px] w-[116px] shrink-0 lg:mx-auto lg:h-[168px] lg:w-[168px]" />
@@ -250,8 +250,8 @@ const visitWord = (n: number) => plural(n, VISITS)
     </div>
 
     <!-- ── Мои занятия ── -->
-    <div v-else-if="tab === 'classes'" class="mt-5 grid gap-4 lg:grid-cols-2">
-      <section class="card card-pad">
+    <div v-else-if="tab === 'classes'" class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <section class="card card-pad min-w-0">
         <h2 class="font-sans text-base font-bold tracking-normal">Предстоящие <span class="tabular text-faint">{{ upcoming.length }}</span></h2>
         <ul v-if="upcoming.length" class="mt-3 divide-y divide-line">
           <li v-for="e in upcoming" :key="e.id" class="flex items-center gap-3 py-3">
@@ -282,7 +282,7 @@ const visitWord = (n: number) => plural(n, VISITS)
     </div>
 
     <!-- ── Абонементы и оплаты ── -->
-    <div v-else-if="tab === 'billing'" class="mt-5 grid gap-4 lg:grid-cols-2">
+    <div v-else-if="tab === 'billing'" class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section class="card card-pad">
         <div class="flex items-center justify-between gap-3">
           <h2 class="font-sans text-base font-bold tracking-normal">Абонементы</h2>
@@ -305,7 +305,7 @@ const visitWord = (n: number) => plural(n, VISITS)
           </li>
         </ul>
       </section>
-      <section class="card overflow-hidden">
+      <section class="card min-w-0 overflow-hidden">
         <h2 class="px-[18px] pt-[18px] font-sans text-base font-bold tracking-normal md:px-[22px] md:pt-[22px]">Платежи</h2>
         <div class="scroll-x mt-2">
           <table class="table">

@@ -58,6 +58,12 @@ function blockStyle(s: Session) {
     borderLeft: `3px solid ${s.direction.color}`,
   }
 }
+/** Короткая подпись для узкого блока в режиме «Все залы»: «Zouk» + «с нуля» */
+function compact(s: Session) {
+  const head = s.template.title.split(' · ')[0]
+  const tail = s.template.kind === 'class' ? (s.template.level === 'open' ? '' : LEVELS[s.template.level].short) : s.template.kind === 'party' ? 'вечеринка' : s.template.title.split(' · ')[1] ?? ''
+  return { head, tail }
+}
 const fill = (s: Session) => Math.round((s.booked / s.template.capacity) * 100)
 
 const nowTop = computed(() => {
@@ -157,7 +163,7 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
                 <span class="tabular ml-auto text-[11px] text-faint">{{ byDay[i].sessions.length }}</span>
               </div>
               <div v-if="hall === 'all'" class="mt-1.5 grid grid-cols-2 gap-1 text-[10px] font-semibold uppercase tracking-wider text-faint">
-                <span v-for="h in db.halls" :key="h.id" class="flex items-center gap-1 truncate"><i class="dot" :style="{ color: h.color, width: '5px', height: '5px' }" />{{ h.name }}</span>
+                <span v-for="h in db.halls" :key="h.id" class="flex items-center gap-1" :title="h.name"><i class="dot" :style="{ color: h.color, width: '5px', height: '5px' }" />{{ h.name.slice(0, 4) }}.</span>
               </div>
             </button>
           </div>
@@ -177,13 +183,24 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
                 :title="`${s.time} · ${s.template.title} · ${s.hall.name} · ${s.booked}/${s.template.capacity}`"
                 @click="openKey = s.key"
               >
-                <div class="flex items-center gap-1">
-                  <span class="tabular text-[10.5px] font-bold">{{ s.time }}</span>
-                  <i v-if="s.isLive" class="dot dot-live text-bad" style="width: 5px; height: 5px" />
-                  <span class="tabular ml-auto text-[10.5px] font-bold" :class="s.free <= 2 ? 'text-sun' : 'text-muted'">{{ s.booked }}/{{ s.template.capacity }}</span>
-                </div>
-                <div class="mt-0.5 line-clamp-2 text-[11.5px] font-semibold leading-tight">{{ s.template.title }}</div>
-                <div v-if="hall !== 'all'" class="mt-0.5 truncate text-[10.5px] text-muted">{{ s.teachers.map((t) => t.name).join(', ') }}</div>
+                <template v-if="hall === 'all'">
+                  <div class="flex items-center gap-1">
+                    <span class="tabular text-[10.5px] font-bold text-muted">{{ s.time }}</span>
+                    <i v-if="s.isLive" class="dot dot-live text-bad" style="width: 5px; height: 5px" />
+                  </div>
+                  <div class="line-clamp-2 text-[11px] font-bold leading-[1.15]">{{ compact(s).head }}</div>
+                  <div class="truncate text-[10px] leading-tight text-muted">{{ compact(s).tail }}</div>
+                  <div class="tabular absolute bottom-[9px] left-1.5 text-[10px] font-bold" :class="s.free <= 2 ? 'text-sun' : 'text-muted'">{{ s.booked }}/{{ s.template.capacity }}</div>
+                </template>
+                <template v-else>
+                  <div class="flex items-center gap-1">
+                    <span class="tabular text-[10.5px] font-bold">{{ s.time }}</span>
+                    <i v-if="s.isLive" class="dot dot-live text-bad" style="width: 5px; height: 5px" />
+                    <span class="tabular ml-auto text-[10.5px] font-bold" :class="s.free <= 2 ? 'text-sun' : 'text-muted'">{{ s.booked }}/{{ s.template.capacity }}</span>
+                  </div>
+                  <div class="mt-0.5 line-clamp-2 text-[11.5px] font-semibold leading-tight">{{ s.template.title }}</div>
+                  <div class="mt-0.5 truncate text-[10.5px] text-muted">{{ s.teachers.map((t) => t.name).join(', ') }}</div>
+                </template>
                 <span class="absolute inset-x-1.5 bottom-1 h-[3px] overflow-hidden rounded-full bg-black/15"><span class="block h-full rounded-full" :style="{ width: `${fill(s)}%`, background: s.direction.color }" /></span>
               </button>
               <div v-if="d.date === today() && nowTop !== null && isThisWeek" class="pointer-events-none absolute inset-x-0 z-10 flex items-center" :style="{ top: `${nowTop}px` }">
@@ -203,7 +220,7 @@ const kindLabel = (s: Session) => (s.template.kind === 'party' ? 'Вечерин
     <!-- ДЕНЬ: список -->
     <div v-else>
       <div class="scroll-x -mx-4 mb-4 flex gap-1.5 px-4 sm:mx-0 sm:px-0">
-        <button v-for="(d, i) in days" :key="d" class="flex h-14 min-w-[52px] shrink-0 flex-col items-center justify-center rounded-2xl border text-xs font-semibold transition-colors" :class="day === d ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-muted'" @click="day = d">
+        <button v-for="(d, i) in days" :key="d" class="flex h-14 min-w-[44px] flex-1 flex-col items-center justify-center rounded-2xl border text-xs font-semibold transition-colors" :class="day === d ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-muted'" @click="day = d">
           <span class="uppercase tracking-wider" :class="d === today() && day !== d ? 'text-brand-ink' : ''">{{ WEEKDAYS_SHORT[i] }}</span>
           <span class="tabular mt-0.5 text-[15px] font-bold" :class="day === d ? '' : 'text-ink'">{{ Number(d.slice(8)) }}</span>
         </button>

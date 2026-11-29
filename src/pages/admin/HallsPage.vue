@@ -172,7 +172,31 @@ const upcoming = computed(() =>
       </div>
     </div>
 
-    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <!-- очередь на подтверждение -->
+    <section v-if="halls.pending.length" class="mb-5">
+      <div class="mb-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 class="font-sans text-base font-bold tracking-normal">Ждут подтверждения</h2>
+        <span class="text-xs text-muted">Слот удерживается за клиентом. После онлайн-оплаты бронь подтверждается вебхуком автоматически.</span>
+      </div>
+      <TransitionGroup name="list" tag="ul" class="relative grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <li v-for="b in halls.pending" :key="b.id" class="card border-sun/30 p-3.5">
+          <button class="block w-full text-left" @click="show(b)">
+            <div class="flex items-start justify-between gap-2">
+              <b class="min-w-0 truncate text-sm">{{ b.customerName }}</b>
+              <b class="tabular shrink-0 text-sm">{{ money(b.price) }}</b>
+            </div>
+            <div class="tabular mt-0.5 text-xs text-muted">{{ fmtDayHuman(b.date) }} · {{ b.startHour }}:00–{{ b.endHour }}:00 · {{ halls.hallById.get(b.hallId)?.name }}</div>
+            <div class="mt-0.5 text-xs text-faint">{{ b.purpose }} · {{ SOURCE[b.source] }}</div>
+          </button>
+          <div class="mt-3 grid grid-cols-2 gap-1.5">
+            <button class="btn btn-soft btn-sm" @click="cancel(b)">Отклонить</button>
+            <button class="btn btn-solid btn-sm" @click="confirm(b)"><UiIcon name="check" :size="14" :stroke="2.6" /> Подтвердить</button>
+          </div>
+        </li>
+      </TransitionGroup>
+    </section>
+
+    <div>
       <!-- календарь дня -->
       <section class="card min-w-0 overflow-hidden">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line p-3 sm:p-4">
@@ -210,7 +234,7 @@ const upcoming = computed(() =>
                 <button
                   v-for="s in r.segs"
                   :key="s.key"
-                  class="group relative h-[68px] overflow-hidden rounded-xl px-2 py-1.5 text-left transition-colors"
+                  class="group relative h-[78px] overflow-hidden rounded-xl px-2 py-1.5 text-left transition-colors"
                   :class="{
                     'border border-dashed border-line hover:border-brand hover:bg-brand/10': s.state === 'free',
                     'border border-teal/40 bg-teal/15 hover:border-teal': s.state === 'booked',
@@ -228,8 +252,8 @@ const upcoming = computed(() =>
                     <span class="tabular absolute bottom-1.5 left-2 text-[11px] font-semibold" :class="s.peak ? 'text-sun' : 'text-muted'">{{ s.price }}</span>
                   </template>
                   <template v-else-if="s.state !== 'past'">
-                    <div class="tabular text-[10.5px] font-bold" :class="s.state === 'pending' ? 'text-sun' : s.state === 'booked' ? 'text-teal' : 'text-muted'">{{ s.state === 'class' ? `${s.template?.start} · занятие` : range(s) }}</div>
-                    <div class="mt-0.5 line-clamp-2 text-xs font-semibold leading-tight">{{ s.label }}</div>
+                    <div class="tabular text-[10.5px] font-bold" :class="s.state === 'pending' ? 'text-sun' : s.state === 'booked' ? 'text-teal' : 'text-muted'">{{ s.state === 'class' ? (s.span > 1 ? `${s.template?.start} · занятие` : s.template?.start) : s.span > 1 ? range(s) : `${s.hour}:00` }}</div>
+                    <div class="mt-0.5 line-clamp-3 text-[11.5px] font-semibold leading-[1.2]">{{ s.label }}</div>
                     <div v-if="s.state === 'pending' && s.span > 1" class="mt-0.5 text-[10.5px] text-sun">ждёт оплаты</div>
                   </template>
                 </button>
@@ -283,34 +307,6 @@ const upcoming = computed(() =>
         </div>
       </section>
 
-      <!-- очередь на подтверждение -->
-      <aside class="card card-pad">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="font-sans text-base font-bold tracking-normal">Ждут подтверждения</h2>
-          <span v-if="halls.pending.length" class="badge badge-warn tabular">{{ halls.pending.length }}</span>
-        </div>
-        <p class="mt-1 text-xs text-muted">Слот удерживается за клиентом. После оплаты бронь подтверждается вебхуком автоматически.</p>
-        <TransitionGroup v-if="halls.pending.length" name="list" tag="ul" class="relative mt-4 grid gap-2">
-          <li v-for="b in halls.pending" :key="b.id" class="rounded-2xl border border-line bg-surface-2 p-3">
-            <button class="block w-full text-left" @click="show(b)">
-              <div class="flex items-start justify-between gap-2">
-                <b class="min-w-0 truncate text-sm">{{ b.customerName }}</b>
-                <b class="tabular shrink-0 text-sm">{{ money(b.price) }}</b>
-              </div>
-              <div class="tabular mt-0.5 text-xs text-muted">{{ fmtDayHuman(b.date) }} · {{ b.startHour }}:00–{{ b.endHour }}:00 · {{ halls.hallById.get(b.hallId)?.name }}</div>
-              <div class="mt-0.5 text-xs text-faint">{{ b.purpose }} · {{ SOURCE[b.source] }}</div>
-            </button>
-            <div class="mt-2.5 grid grid-cols-2 gap-1.5">
-              <button class="btn btn-soft btn-sm" @click="cancel(b)">Отклонить</button>
-              <button class="btn btn-solid btn-sm" @click="confirm(b)"><UiIcon name="check" :size="14" :stroke="2.6" /> Подтвердить</button>
-            </div>
-          </li>
-        </TransitionGroup>
-        <div v-else class="mt-4 rounded-2xl border border-dashed border-line p-6 text-center">
-          <UiIcon name="check-circle" class="mx-auto text-ok" :size="24" />
-          <p class="mt-2 text-sm text-muted">Все брони разобраны</p>
-        </div>
-      </aside>
     </div>
 
     <!-- ближайшие брони -->
@@ -329,23 +325,38 @@ const upcoming = computed(() =>
           </select>
         </div>
       </div>
-      <div class="scroll-x border-t border-line">
-        <table class="table min-w-[760px]">
+      <ul class="divide-y divide-line border-t border-line md:hidden">
+        <li v-for="b in upcoming" :key="b.id">
+          <button class="flex w-full items-center gap-3 px-4 py-3 text-left" @click="show(b)">
+            <span class="h-9 w-1 shrink-0 rounded-full" :style="{ background: halls.hallById.get(b.hallId)?.color }" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-semibold">{{ b.customerName }}</span>
+              <span class="tabular block truncate text-xs text-muted">{{ fmtDayHuman(b.date) }} · {{ b.startHour }}:00–{{ b.endHour }}:00 · {{ halls.hallById.get(b.hallId)?.name }}</span>
+            </span>
+            <span class="shrink-0 text-right">
+              <span class="tabular block text-sm font-semibold">{{ money(b.price) }}</span>
+              <span class="badge mt-0.5" :class="STATUS[b.status].badge">{{ STATUS[b.status].label }}</span>
+            </span>
+          </button>
+        </li>
+        <li v-if="!upcoming.length" class="px-4 py-8 text-center text-sm text-muted">По этим фильтрам броней нет</li>
+      </ul>
+      <div class="scroll-x hidden border-t border-line md:block">
+        <table class="table min-w-[720px]">
           <thead>
-            <tr><th>Когда</th><th>Зал</th><th>Клиент</th><th>Цель</th><th>Источник</th><th class="text-right">Сумма</th><th>Статус</th><th /></tr>
+            <tr><th>Когда</th><th>Зал</th><th>Клиент</th><th>Источник</th><th class="text-right">Сумма</th><th>Статус</th><th /></tr>
           </thead>
           <tbody>
             <tr v-for="b in upcoming" :key="b.id" class="cursor-pointer" @click="show(b)">
               <td class="tabular whitespace-nowrap"><b>{{ fmtDayHuman(b.date) }}</b><span class="text-muted"> · {{ b.startHour }}:00–{{ b.endHour }}:00</span></td>
               <td class="whitespace-nowrap"><span class="inline-flex items-center gap-1.5"><i class="dot" :style="{ color: halls.hallById.get(b.hallId)?.color }" />{{ halls.hallById.get(b.hallId)?.name }}</span></td>
-              <td class="max-w-[200px] truncate font-semibold">{{ b.customerName }}</td>
-              <td class="max-w-[180px] truncate text-muted">{{ b.purpose }}</td>
+              <td class="max-w-[240px]"><div class="truncate font-semibold">{{ b.customerName }}</div><div class="truncate text-xs text-muted">{{ b.purpose }}</div></td>
               <td class="whitespace-nowrap text-muted">{{ SOURCE[b.source] }}</td>
               <td class="tabular whitespace-nowrap text-right font-semibold">{{ money(b.price) }}</td>
               <td><span class="badge" :class="STATUS[b.status].badge">{{ STATUS[b.status].label }}</span></td>
               <td class="text-right"><UiIcon name="chevron-right" class="inline text-faint" :size="16" /></td>
             </tr>
-            <tr v-if="!upcoming.length"><td colspan="8" class="py-8 text-center text-muted">По этим фильтрам броней нет</td></tr>
+            <tr v-if="!upcoming.length"><td colspan="7" class="py-8 text-center text-muted">По этим фильтрам броней нет</td></tr>
           </tbody>
         </table>
       </div>

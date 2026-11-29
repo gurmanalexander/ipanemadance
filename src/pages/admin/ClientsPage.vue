@@ -8,7 +8,7 @@ import UiIcon from '@/components/UiIcon.vue'
 import UiModal from '@/components/UiModal.vue'
 import type { Client, ClientSource, DanceRole, ID, Payment, Subscription } from '@/domain/types'
 import { diffDays, fmtDateShort, fmtDayHuman, today, toISO } from '@/lib/dates'
-import { DAYS, maskPhone, money, nPlural, phoneValid, VISITS } from '@/lib/format'
+import { DAYS, maskPhone, money, nPlural, phoneValid } from '@/lib/format'
 import { SUB_STATUS, useBilling } from '@/stores/billing'
 import type { ClientSegment } from '@/stores/crm'
 import { SOURCES, useCrm } from '@/stores/crm'
@@ -22,12 +22,12 @@ const ui = useUi()
 const route = useRoute()
 const router = useRouter()
 
-const SEGMENTS: Record<ClientSegment, { label: string; badge: string; hint: string }> = {
-  active: { label: 'Активные', badge: 'badge-ok', hint: 'Ходят по действующему абонементу' },
-  expiring: { label: 'Заканчивается', badge: 'badge-warn', hint: 'Осталось до 5 дней или 1 занятие' },
-  pending: { label: 'Ждут активации', badge: 'badge-info', hint: 'Купили, но ещё не пришли' },
-  sleeping: { label: 'Спящие', badge: '', hint: 'Абонемент закончился, новый не куплен' },
-  new: { label: 'Без покупок', badge: 'badge-brand', hint: 'Ещё ничего не покупали' },
+const SEGMENTS: Record<ClientSegment, { label: string; one: string; badge: string; hint: string }> = {
+  active: { label: 'Активные', one: 'Активный', badge: 'badge-ok', hint: 'Ходят по действующему абонементу' },
+  expiring: { label: 'Заканчивается', one: 'Заканчивается', badge: 'badge-warn', hint: 'Осталось до 5 дней или 1 занятие' },
+  pending: { label: 'Ждут активации', one: 'Ждёт активации', badge: 'badge-info', hint: 'Купили, но ещё не пришли' },
+  sleeping: { label: 'Спящие', one: 'Спящий', badge: '', hint: 'Абонемент закончился, новый не куплен' },
+  new: { label: 'Без покупок', one: 'Без покупок', badge: 'badge-brand', hint: 'Ещё ничего не покупали' },
 }
 const ROLE: Record<DanceRole, string> = { leader: 'Партнёр', follower: 'Партнёрша' }
 const STATUS_LABEL = { booked: 'записан', attended: 'был', missed: 'пропуск', cancelled: 'отмена' } as const
@@ -205,7 +205,7 @@ const since = (c: Client) => fmtDateShort(toISO(new Date(c.createdAt)))
                   </div>
                 </div>
               </td>
-              <td><span class="badge" :class="SEGMENTS[r.segment].badge">{{ SEGMENTS[r.segment].label }}</span></td>
+              <td><span class="badge" :class="SEGMENTS[r.segment].badge">{{ SEGMENTS[r.segment].one }}</span></td>
               <td class="tabular whitespace-nowrap" :class="r.sub ? '' : 'text-faint'">{{ subLine(r.sub) }}</td>
               <td class="whitespace-nowrap" :class="r.last ? '' : 'text-faint'">{{ lastLine(r.last) }}</td>
               <td class="whitespace-nowrap text-muted">{{ SOURCES[r.client.source] }}</td>
@@ -222,7 +222,7 @@ const since = (c: Client) => fmtDateShort(toISO(new Date(c.createdAt)))
         <button class="card flex w-full items-center gap-3 p-3 text-left" @click="open(r.client)">
           <UiAvatar :name="r.client.name" :size="40" />
           <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2"><b class="truncate text-sm">{{ r.client.name }}</b><span class="badge shrink-0" :class="SEGMENTS[r.segment].badge">{{ SEGMENTS[r.segment].label }}</span></span>
+            <span class="flex items-center gap-2"><b class="truncate text-sm">{{ r.client.name }}</b><span class="badge shrink-0" :class="SEGMENTS[r.segment].badge">{{ SEGMENTS[r.segment].one }}</span></span>
             <span class="tabular mt-0.5 block truncate text-xs text-muted">{{ r.sub ? subLine(r.sub) : 'нет абонемента' }}</span>
             <span class="mt-0.5 block truncate text-xs text-faint">визит: {{ lastLine(r.last) }} · {{ ROLE[r.client.role].toLowerCase() }}</span>
           </span>
@@ -247,7 +247,7 @@ const since = (c: Client) => fmtDateShort(toISO(new Date(c.createdAt)))
           <div class="min-w-0">
             <h3 class="truncate font-sans text-xl font-bold tracking-normal">{{ current.name }}</h3>
             <div class="mt-1 flex flex-wrap items-center gap-1.5">
-              <span class="badge" :class="SEGMENTS[crm.segmentOf(current.id)].badge">{{ SEGMENTS[crm.segmentOf(current.id)].label }}</span>
+              <span class="badge" :class="SEGMENTS[crm.segmentOf(current.id)].badge">{{ SEGMENTS[crm.segmentOf(current.id)].one }}</span>
               <span class="badge">{{ ROLE[current.role] }}</span>
               <span v-for="t in current.tags" :key="t" class="badge">{{ t }}</span>
             </div>

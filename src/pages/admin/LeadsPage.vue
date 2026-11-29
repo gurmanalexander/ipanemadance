@@ -88,6 +88,7 @@ function convert() {
 function syncing(lead: Lead): boolean {
   return db.deliveries.some((d) => d.integrationId === 'amocrm' && d.payload.lead_id === lead.id && (d.status === 'pending' || d.status === 'retrying'))
 }
+const NEXT_SHORT: Partial<Record<LeadStage, string>> = { contacted: 'Связались', trial_booked: 'На пробный', trial_done: 'Пришёл', won: 'Купил' }
 const stageOf = (id: LeadStage) => LEAD_STAGES.find((s) => s.id === id)!
 
 // ── новая заявка ──
@@ -135,11 +136,11 @@ function create() {
     </div>
 
     <!-- канбан -->
-    <div class="scroll-x -mx-4 mt-4 flex snap-x snap-mandatory gap-3 px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:snap-none">
+    <div class="scroll-x -mx-4 mt-4 flex snap-x snap-mandatory gap-3 px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 lg:snap-none">
       <section
         v-for="col in columns"
         :key="col.stage.id"
-        class="flex w-[280px] shrink-0 snap-start flex-col rounded-2xl border bg-surface/60 transition-colors xl:w-auto xl:min-w-[220px] xl:flex-1"
+        class="flex w-[280px] shrink-0 snap-start flex-col rounded-2xl border bg-surface/60 transition-colors 2xl:w-auto 2xl:min-w-[200px] 2xl:flex-1"
         :class="overStage === col.stage.id && dragId ? 'border-brand bg-brand/5' : 'border-line'"
         :aria-label="col.stage.label"
         @dragover.prevent="overStage = col.stage.id"
@@ -184,9 +185,9 @@ function create() {
               <span v-else-if="syncing(lead)" class="badge badge-warn" title="Вебхук в amoCRM ещё доставляется"><span class="spinner" style="width: 10px; height: 10px; border-width: 1.5px" /> синхр.</span>
             </div>
             <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
-              <span class="text-[11.5px] text-faint">{{ fmtAgo(lead.updatedAt) }}</span>
-              <button v-if="nextStage(lead)" class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-semibold text-brand-ink hover:bg-brand/10" :title="`Перевести: ${crm.stageLabel(nextStage(lead)!)}`" @click.stop="move(lead.id, nextStage(lead)!)">
-                {{ crm.stageLabel(nextStage(lead)!) }} <UiIcon name="arrow-right" :size="12" />
+              <span class="truncate whitespace-nowrap text-[11.5px] text-faint">{{ fmtAgo(lead.updatedAt) }}</span>
+              <button v-if="nextStage(lead)" class="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11.5px] font-semibold text-brand-ink hover:bg-brand/10" :title="`Перевести: ${crm.stageLabel(nextStage(lead)!)}`" @click.stop="move(lead.id, nextStage(lead)!)">
+                {{ NEXT_SHORT[nextStage(lead)!] }} <UiIcon name="arrow-right" :size="12" />
               </button>
             </div>
           </article>

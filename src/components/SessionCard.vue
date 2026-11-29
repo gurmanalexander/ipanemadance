@@ -51,6 +51,7 @@ const kindLabel = computed(() => (props.session.template.kind === 'party' ? 'В�
       <div v-if="!session.isPast" class="flex shrink-0 flex-col items-end gap-1.5">
         <slot name="action">
           <button v-if="mine" class="btn btn-soft btn-sm" :disabled="!schedule.canCancel(mine)" :title="schedule.canCancel(mine) ? '' : 'Отмена возможна не позднее чем за 3 часа'" @click="cancel(mine.id)">Отменить</button>
+          <span v-else-if="session.isLive" class="badge">уже началось</span>
           <button v-else-if="session.free > 0" class="btn btn-primary btn-sm" @click="enroll(session)">Записаться</button>
           <span v-else class="badge">мест нет</span>
         </slot>

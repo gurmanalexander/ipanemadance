@@ -15,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  *
  * @property int $id
  * @property string $first_name
- * @property string $last_name
+ * @property string|null $last_name
  * @property string $phone
  * @property-read Calendar|null $calendar
  */

@@ -9,7 +9,7 @@ const props = defineProps<{ phone: string; error?: string; loading: boolean; act
 const emit = defineEmits<{ submit: []; resend: []; back: [] }>();
 const code = defineModel<string>({ required: true });
 
-const otp = computed(() => usePage<Shared>().props.otp);
+const length = computed(() => usePage<Shared>().props.code_length);
 const input = useTemplateRef<HTMLInputElement>('input');
 const wait = ref(30);
 let timer: ReturnType<typeof setInterval>;
@@ -22,12 +22,12 @@ function startTimer() {
 
 function onInput(event: Event) {
     const field = event.target as HTMLInputElement;
-    const digits = field.value.replace(/\D/g, '').slice(0, otp.value.length);
+    const digits = field.value.replace(/\D/g, '').slice(0, length.value);
     field.value = digits;
     code.value = digits;
 
     // Проверяем digits, а не code: модель обновится только после перерисовки.
-    if (digits.length === otp.value.length && !props.loading) {
+    if (digits.length === length.value && !props.loading) {
         emit('submit');
     }
 }
@@ -74,7 +74,7 @@ watch(
             <button type="button" class="link" @click="emit('back')">Другой номер</button>
         </p>
 
-        <FormField v-slot="field" label="Код из сообщения" :error="error" :hint="otp.test_code ? `Тестовый режим: введите ${otp.test_code}` : undefined">
+        <FormField v-slot="field" label="Код из сообщения" :error="error">
             <input
                 :id="field.id"
                 ref="input"
@@ -84,8 +84,8 @@ watch(
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 required
-                :maxlength="otp.length"
-                :placeholder="'•'.repeat(otp.length)"
+                :maxlength="length"
+                :placeholder="'•'.repeat(length)"
                 :aria-invalid="field.invalid"
                 :aria-describedby="field.describedby"
                 @input="onInput"

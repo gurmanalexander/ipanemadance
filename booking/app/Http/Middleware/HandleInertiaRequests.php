@@ -15,7 +15,6 @@ final class HandleInertiaRequests extends Middleware
     {
         /** @var User|null $user */
         $user = $request->user();
-        $otp = app(OtpService::class);
 
         return [
             ...parent::share($request),
@@ -26,10 +25,7 @@ final class HandleInertiaRequests extends Middleware
                 'phone_label' => Phone::format($user->phone),
                 'is_admin' => $user->isAdministrator(),
             ],
-            'otp' => [
-                'length' => $otp->codeLength(),
-                'test_code' => $otp->isTestMode() ? OtpService::TEST_CODE : null,
-            ],
+            'code_length' => app(OtpService::class)->codeLength(),
             'notice' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

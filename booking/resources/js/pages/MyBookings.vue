@@ -8,7 +8,7 @@ import type { MyBooking, Paginated } from '@/lib/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, useTemplateRef } from 'vue';
 
-defineProps<{ upcoming: MyBooking[]; history: Paginated<MyBooking> }>();
+defineProps<{ upcoming: MyBooking[]; dropped: MyBooking[]; places: { slug: string; title: string }[]; history: Paginated<MyBooking> }>();
 
 const dialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('dialog');
 const target = ref<MyBooking | null>(null);
@@ -39,6 +39,16 @@ const status = (booking: MyBooking) => (booking.status === 'active' ? 'Сост�
         <div class="mx-auto max-w-2xl">
             <h1 class="text-3xl font-semibold">Мои записи</h1>
 
+            <ul v-if="dropped.length" class="mt-6 space-y-3" data-testid="dropped">
+                <li v-for="booking in dropped" :key="booking.id" class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card bg-warn-soft p-5">
+                    <div class="min-w-0 flex-1 basis-60">
+                        <p class="font-medium text-warn">Администратор отменил вашу запись</p>
+                        <p>{{ capitalize(fullDay(booking.date)) }}, {{ booking.time }}. {{ booking.title }}</p>
+                    </div>
+                    <AppButton size="sm" variant="secondary" :href="`/c/${booking.slug}`">Выбрать другое время</AppButton>
+                </li>
+            </ul>
+
             <ul v-if="upcoming.length" class="mt-6 space-y-3" data-testid="upcoming">
                 <li v-for="booking in upcoming" :key="booking.id" class="card flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
                     <div class="min-w-0 flex-1 basis-60">
@@ -57,6 +67,13 @@ const status = (booking: MyBooking) => (booking.status === 'active' ? 'Сост�
                 <h2 class="text-lg font-semibold">Предстоящих записей нет</h2>
                 <p class="mt-1 text-muted">Чтобы записаться, откройте ссылку, которую вам прислали.</p>
             </div>
+
+            <section v-if="places.length" class="mt-10">
+                <h2 class="text-xl font-semibold">Записаться ещё</h2>
+                <ul class="mt-3 flex flex-wrap gap-2" data-testid="places">
+                    <li v-for="place in places" :key="place.slug"><AppButton size="sm" variant="secondary" :href="`/c/${place.slug}`">{{ place.title }}</AppButton></li>
+                </ul>
+            </section>
 
             <template v-if="history.data.length">
                 <h2 class="mt-10 text-xl font-semibold">История</h2>

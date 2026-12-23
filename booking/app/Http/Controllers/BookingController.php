@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\BookSlot;
 use App\Actions\CancelBooking;
+use App\Enums\BookingStatus;
 use App\Enums\CancelledBy;
 use App\Exceptions\BookingRejected;
 use App\Http\Requests\BookingRequest;
@@ -12,6 +13,8 @@ use App\Models\Calendar;
 use App\Models\User;
 use App\Services\Otp\OtpService;
 use App\Support\Timezones;
+use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,8 +63,17 @@ final class BookingController extends Controller
         return Inertia::render('MyBookings', [
             'upcoming' => (clone $bookings)->active()->where('ends_at', '>', now())->orderBy('starts_at')->get()
                 ->map($this->present(...)),
+            // Сообщение об отмене клиенту не приходит, поэтому до начала записи показываем её на видном месте.
+            'dropped' => $this->droppedByAdmin(clone $bookings)->orderBy('starts_at')->get()->map($this->present(...)),
+            'places' => Calendar::query()->with('user')
+                ->whereIn('id', $user->bookings()->select('calendar_id'))
+                ->get()
+                ->map(fn (Calendar $calendar) => ['slug' => $calendar->slug, 'title' => $calendar->title()])
+                ->sortBy('title')
+                ->values(),
             'history' => (clone $bookings)
-                ->where(fn ($query) => $query->where('status', 'cancelled')->orWhere('ends_at', '<=', now()))
+                ->where(fn (Builder $query) => $query->where('status', BookingStatus::Cancelled)->orWhere('ends_at', '<=', now()))
+                ->whereNotIn('id', $this->droppedByAdmin($user->bookings())->select('id'))
                 ->orderByDesc('starts_at')
                 ->paginate(20)
                 ->through($this->present(...)),
@@ -79,6 +91,15 @@ final class BookingController extends Controller
         }
 
         return back()->with('success', 'Запись отменена, место освободилось.');
+    }
+
+    /**
+     * @param  HasMany<Booking, User>  $bookings
+     * @return HasMany<Booking, User>
+     */
+    private function droppedByAdmin(HasMany $bookings): HasMany
+    {
+        return $bookings->where('status', BookingStatus::Cancelled)->where('cancelled_by', CancelledBy::Administrator)->where('starts_at', '>', now());
     }
 
     private function confirmClient(BookingRequest $request, OtpService $otp): User

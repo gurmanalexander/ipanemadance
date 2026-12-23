@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LoginRequest;
 use App\Models\User;
 use App\Services\Otp\OtpService;
+use App\Services\Otp\VerifiedPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,9 +30,14 @@ final class LoginController extends Controller
     {
         $otp->verify($request->phone(), $request->string('code')->toString());
 
-        // Сообщаем об отсутствии аккаунта только владельцу номера, то есть после проверки кода.
-        $user = User::query()->where('phone', $request->phone())->first()
-            ?? throw ValidationException::withMessages(['phone' => 'С этим номером ещё нет аккаунта.']);
+        $user = User::query()->where('phone', $request->phone())->first();
+
+        if ($user === null) {
+            // Об отсутствии аккаунта узнаёт только владелец номера: код он уже ввёл, второй раз его не спрашиваем.
+            VerifiedPhone::remember($request, $request->phone());
+
+            return redirect()->route('register');
+        }
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();

@@ -7,6 +7,8 @@ use App\Http\Requests\RegistrationRequest;
 use App\Models\Calendar;
 use App\Models\User;
 use App\Services\Otp\OtpService;
+use App\Services\Otp\VerifiedPhone;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +25,9 @@ final class RegistrationController extends Controller
             return redirect()->route('admin.bookings');
         }
 
-        return Inertia::render('Register');
+        $phone = VerifiedPhone::get($request);
+
+        return Inertia::render('Register', ['verified_phone' => $phone === null ? null : Phone::format($phone)]);
     }
 
     public function sendCode(RegistrationRequest $request, OtpService $otp): RedirectResponse
@@ -35,7 +39,9 @@ final class RegistrationController extends Controller
 
     public function store(RegistrationRequest $request, OtpService $otp): RedirectResponse
     {
-        $otp->verify($request->phone(), $request->string('code')->toString());
+        if (! $request->phoneIsVerified()) {
+            $otp->verify($request->phone(), $request->string('code')->toString());
+        }
 
         $user = DB::transaction(function () use ($request) {
             // Номер мог уже записываться как клиент. Тогда аккаунт остаётся прежним и получает календарь.
@@ -54,6 +60,7 @@ final class RegistrationController extends Controller
             return $user;
         });
 
+        VerifiedPhone::forget($request);
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 

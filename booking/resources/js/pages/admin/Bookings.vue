@@ -131,7 +131,9 @@ const cancel = () =>
         <p v-if="slots.length" class="mt-4 text-sm text-muted">Время: {{ timezone_label }}</p>
 
         <ConfirmDialog ref="dialog" title="Отменить запись клиента?" confirm="Отменить запись" :loading="cancelling" @confirm="cancel">
-            <p v-if="target">{{ target.booking.name }}, {{ dayMonth(target.slot.date) }} в {{ target.slot.time }}. Предупредите клиента: сервис не отправляет уведомлений.</p>
+            <p v-if="target">{{ target.booking.name }}, {{ dayMonth(target.slot.date) }} в {{ target.slot.time }}. Клиент увидит отмену в своём кабинете, но сообщение ему не придёт. Лучше позвоните:
+                <a :href="`tel:${target.booking.phone}`" class="link whitespace-nowrap">{{ target.booking.phone_label }}</a>
+            </p>
         </ConfirmDialog>
     </SiteLayout>
 </template>

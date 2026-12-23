@@ -39,6 +39,7 @@ const form = useForm({
     code: '',
 });
 const picked = ref<Slot | null>(null);
+const editsName = ref(false);
 useLiveErrors(form, ['first_name', 'last_name', 'phone']);
 
 const { step, forward, back } = useSteps(['time', 'details', 'code'], () => picked.value !== null);
@@ -116,6 +117,7 @@ const book = () =>
                 form.code = '';
                 back('time');
             } else if (errors.phone || errors.first_name || errors.last_name) {
+                editsName.value = true;
                 back('details');
                 focusFirstError();
             }
@@ -124,7 +126,10 @@ const book = () =>
 
 const submitDetails = () => (user.value ? book() : sendCode());
 
-const switchAccount = () => router.post('/logout', { stay: true }, { preserveState: true, onSuccess: () => Object.assign(form, { first_name: '', last_name: '', phone: '' }) });
+const switchAccount = () => router.post('/logout', { stay: true }, { preserveState: true, onSuccess: () => {
+        editsName.value = false;
+        Object.assign(form, { first_name: '', last_name: '', phone: '' });
+    } });
 
 watch(
     () => props.days,
@@ -218,13 +223,20 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                         </div>
 
                         <form v-if="step === 'details'" class="space-y-5" @submit.prevent="submitDetails">
-                            <TextField v-model="form.first_name" label="Имя" :error="form.errors.first_name" autocomplete="given-name" :maxlength="60" />
-                            <TextField v-model="form.last_name" label="Фамилия" :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
-                            <p v-if="user" class="text-muted">
-                                Телефон: <span class="whitespace-nowrap text-ink">{{ user.phone_label }}</span
-                                >. <button type="button" class="link" @click="switchAccount">Это не мой номер</button>
-                            </p>
-                            <PhoneField v-else v-model="form.phone" :error="form.errors.phone" hint="Пришлём код, чтобы подтвердить запись" />
+                            <!-- Кто уже вошёл, только подтверждает: заполнять нечего. -->
+                            <div v-if="user && !editsName" data-testid="me">
+                                <p class="font-medium">{{ form.first_name }} {{ form.last_name }}</p>
+                                <p class="text-muted">{{ user.phone_label }}</p>
+                                <p class="mt-1 flex gap-4 text-sm">
+                                    <button type="button" class="link py-1" @click="editsName = true">Изменить имя</button>
+                                    <button type="button" class="link py-1" @click="switchAccount">Это не я</button>
+                                </p>
+                            </div>
+                            <template v-else>
+                                <TextField v-model="form.first_name" label="Имя" :error="form.errors.first_name" autocomplete="given-name" :maxlength="60" />
+                                <TextField v-model="form.last_name" label="Фамилия" optional :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
+                            </template>
+                            <PhoneField v-if="!user" v-model="form.phone" :error="form.errors.phone" hint="Пришлём код, чтобы подтвердить запись" />
                             <AppButton type="submit" class="w-full" :loading="form.processing">{{ user ? 'Записаться' : 'Получить код' }}</AppButton>
                             <p class="text-sm text-muted">Имя и телефон увидит только владелец календаря. Продолжая, вы соглашаетесь на их обработку для этой записи.</p>
                         </form>

@@ -53,7 +53,7 @@ test('весь путь: настройка, запись в группу, webho
     await expect(slot(guest, '19:00')).toContainText('Группа, 2 места');
 
     await page.reload();
-    await expect(journal).toContainText('Отмена записи');
+    await expect(journal).toContainText('Отмена клиентом');
 
     // Администратор возвращается по номеру телефона.
     await page.getByRole('button', { name: 'Выйти' }).click();
@@ -83,7 +83,7 @@ test('двое выбрали одно время: второй узнаёт о�
     await expect(slot(second, '12:00')).toContainText('Мест нет');
 
     await slot(second, '13:00').click();
-    await expect(second.getByLabel('Имя')).toHaveValue('Мария');
+    await expect(second.getByTestId('me')).toContainText('Мария Кузнецова');
     await second.getByRole('button', { name: 'Записаться' }).click();
     await expect(second.getByTestId('booked')).toContainText('13:00–14:00');
 });
@@ -122,8 +122,9 @@ test('клиент видит записи ко всем администрат�
     // Тот же клиент с другого устройства.
     await login(page, phone);
     await expect(page.getByTestId('upcoming')).toContainText('Первый бизнес');
-    await expect(page.getByTestId('history')).toContainText('Второй бизнес');
-    await expect(page.getByTestId('history')).toContainText('Отменил администратор');
+    await expect(page.getByTestId('dropped')).toContainText('Второй бизнес');
+    await page.getByTestId('dropped').getByRole('link', { name: 'Выбрать другое время' }).click();
+    await expect(page.getByRole('heading', { name: 'Второй бизнес' })).toBeVisible();
 });
 
 test('нерабочая дата закрывает день, несохранённые правки не теряются молча', async ({ page, browser }) => {
@@ -164,7 +165,7 @@ test('ошибки объясняются рядом с полем', async ({ pa
         await expect(page.getByLabel('Код из сообщения')).toHaveValue('');
     }
     await enterCode(page);
-    await expect(page.getByRole('alert')).toContainText('ещё нет аккаунта');
+    await expect(page.getByText('ещё нет аккаунта')).toBeVisible();
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/login/);
@@ -287,6 +288,7 @@ test('длинные имена не ломают страницу @mobile', asy
     await page.goto(await publish(page));
     await chooseDay(page);
     await slot(page, '10:00').click();
+    await page.getByRole('button', { name: 'Изменить имя' }).click();
     await page.getByLabel('Имя').fill(long);
     await page.getByLabel('Фамилия').fill(long);
     await checkPage(page);
@@ -298,4 +300,19 @@ test('длинные имена не ломают страницу @mobile', asy
         await page.goto(path);
         await checkPage(page);
     }
+});
+
+test('вход с новым номером превращается в регистрацию без второго кода', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Телефон').fill(randomPhone());
+    await page.getByRole('button', { name: 'Получить код' }).click();
+    await expect(page.getByLabel('Код из сообщения')).toBeVisible();
+    await expect(page.getByText('0000')).toHaveCount(0);
+    await enterCode(page);
+
+    await expect(page.getByText('ещё нет аккаунта')).toBeVisible();
+    await checkPage(page);
+    await page.getByLabel('Имя').fill('Анна');
+    await page.getByRole('button', { name: 'Создать календарь' }).click();
+    await expect(page.getByRole('heading', { name: 'Когда вы принимаете клиентов?' })).toBeVisible();
 });

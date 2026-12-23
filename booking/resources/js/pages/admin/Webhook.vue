@@ -20,7 +20,7 @@ interface Delivery {
     error: string | null;
     created_at: string;
     next_attempt_at: string | null;
-    payload: { data: { client: { first_name: string; last_name: string } } };
+    payload: { data: { client: { first_name: string; last_name: string | null }; booking: { cancelled_by: 'client' | 'admin' | null } } };
     received_by_test_system: boolean;
 }
 
@@ -47,6 +47,9 @@ const showSecret = ref(false);
 const { copied, copy } = useCopy();
 const rotate = () => confirm('Старый ключ сразу перестанет действовать. Обновить?') && router.post('/admin/webhook/secret', {}, { preserveScroll: true });
 const retry = (id: string) => router.post(`/admin/webhook/deliveries/${id}/retry`, {}, { preserveScroll: true });
+
+const eventLabel = ({ event, payload }: Delivery) =>
+    event === 'booking.cancelled' ? `Отмена ${payload.data.booking.cancelled_by === 'admin' ? 'администратором' : 'клиентом'}` : events[event];
 
 const badge = (delivery: Delivery) => (delivery.status === 'pending' && delivery.error ? { ...statuses.pending, label: 'Повторим позже' } : statuses[delivery.status]);
 
@@ -88,7 +91,7 @@ watch(
     <Head title="Интеграция" />
     <SiteLayout>
         <h1 class="text-3xl font-semibold">Интеграция</h1>
-        <p class="mt-2 text-muted">Когда клиент записывается или отменяет запись, сервис сообщает об этом внешней системе — отправляет webhook.</p>
+        <p class="mt-2 text-muted">Сервис отправляет webhook о каждой новой записи и о каждой отмене — кто бы ни отменил, клиент или вы.</p>
 
         <form class="card mt-6 p-4 sm:p-6" @submit.prevent="save">
             <fieldset>
@@ -136,7 +139,7 @@ watch(
             <li v-for="delivery in deliveries.data" :key="delivery.id" class="p-4 sm:px-6">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span class="rounded-full px-2.5 py-0.5 text-sm font-medium" :class="badge(delivery).class">{{ badge(delivery).label }}</span>
-                    <span class="font-medium">{{ events[delivery.event] }}</span>
+                    <span class="font-medium">{{ eventLabel(delivery) }}</span>
                     <span class="text-muted">{{ delivery.payload.data.client.first_name }} {{ delivery.payload.data.client.last_name }}</span>
                     <time class="ml-auto text-sm text-muted" :datetime="delivery.created_at">{{ moment(delivery.created_at) }}</time>
                 </div>

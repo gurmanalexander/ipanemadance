@@ -4,12 +4,11 @@ import CodeStep from '@/components/CodeStep.vue';
 import PhoneField from '@/components/PhoneField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { draftPhone, focusFirstError, useLiveErrors } from '@/lib/forms';
+import { focusFirstError, useLiveErrors } from '@/lib/forms';
 import { ref } from 'vue';
 
 const step = ref<'phone' | 'code'>('phone');
 const form = useForm({ phone: '', code: '' });
-const notFound = ref(false);
 useLiveErrors(form, ['phone']);
 
 const sendCode = () => form.post('/login/code', { preserveState: true, onSuccess: () => (step.value = 'code'), onError: focusFirstError });
@@ -18,8 +17,6 @@ const login = () =>
     form.post('/login', {
         onError: (errors) => {
             if (errors.phone) {
-                notFound.value = true;
-                draftPhone.value = form.phone;
                 step.value = 'phone';
                 form.code = '';
             }
@@ -50,7 +47,7 @@ const login = () =>
             />
         </div>
 
-        <p class="mt-6 text-center text-muted" :class="{ 'font-medium !text-ink': notFound }">
+        <p class="mt-6 text-center text-muted">
             Хотите принимать записи? <Link href="/register" class="link">Создайте календарь</Link>
         </p>
         <p class="mt-2 text-center text-sm text-muted">Клиенту регистрация не нужна: аккаунт появится после первой записи.</p>

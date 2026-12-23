@@ -53,6 +53,7 @@ final class WebhookOutbox
                     'starts_at' => $local($booking->starts_at),
                     'ends_at' => $local($booking->ends_at),
                     'timezone' => $calendar->timezone,
+                    'cancelled_at' => $booking->cancelled_at?->toIso8601ZuluString(),
                     'cancelled_by' => $booking->cancelled_by?->value,
                 ],
                 'client' => [

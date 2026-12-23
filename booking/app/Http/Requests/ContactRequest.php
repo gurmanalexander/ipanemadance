@@ -14,7 +14,7 @@ abstract class ContactRequest extends FormRequest
     {
         return [
             'first_name' => ['required', 'string', 'max:60'],
-            'last_name' => ['required', 'string', 'max:60'],
+            'last_name' => ['nullable', 'string', 'max:60'],
         ];
     }
 

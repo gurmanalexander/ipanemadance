@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Calendar;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -183,6 +184,24 @@ class BookingTest extends TestCase
         $this->bookAsGuest($calendar, self::SLOT)->assertSessionHasNoErrors();
 
         $this->assertSame(1, Booking::query()->active()->count());
+    }
+
+    public function test_client_sees_that_the_administrator_cancelled(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create(['slug' => 'yoga', 'business_name' => 'Йога']);
+        $this->bookAsGuest($calendar, self::SLOT, overrides: ['last_name' => '']);
+        $booking = Booking::query()->sole();
+        $this->assertSame('Мария', $booking->clientName());
+
+        $this->actingAs($calendar->user)->delete("/admin/bookings/{$booking->id}");
+
+        $this->actingAs($booking->client)->get('/my')->assertInertia(fn ($page) => $page
+            ->has('upcoming', 0)->has('dropped', 1)->has('history.data', 0)
+            ->where('places', [['slug' => 'yoga', 'title' => 'Йога']]));
+
+        // Когда время записи прошло, она остаётся только в истории.
+        $this->travelTo(CarbonImmutable::parse('2027-02-03T07:00:00Z'));
+        $this->get('/my')->assertInertia(fn ($page) => $page->has('dropped', 0)->has('history.data', 1));
     }
 
     public function test_started_booking_cannot_be_cancelled(): void

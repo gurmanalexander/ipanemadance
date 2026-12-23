@@ -7,7 +7,7 @@ import { focusFirstError, useLiveErrors } from '@/lib/forms';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
-    profile: { first_name: string; last_name: string; phone_label: string; business_name: string | null; timezone: string };
+    profile: { first_name: string; last_name: string | null; phone_label: string; business_name: string | null; timezone: string };
     timezones: { value: string; label: string }[];
 }>();
 
@@ -26,7 +26,7 @@ const save = () => form.put('/admin/settings', { preserveScroll: true, onSuccess
                 <TextField v-model="form.business_name" label="Название бизнеса" optional :error="form.errors.business_name" hint="Если оставить пустым, клиенты увидят ваше имя" :maxlength="80" />
                 <div class="grid gap-5 sm:grid-cols-2">
                     <TextField v-model="form.first_name" label="Имя" :error="form.errors.first_name" autocomplete="given-name" :maxlength="60" />
-                    <TextField v-model="form.last_name" label="Фамилия" :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
+                    <TextField v-model="form.last_name" label="Фамилия" optional :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
                 </div>
                 <FormField v-slot="field" label="Часовой пояс" :error="form.errors.timezone" hint="Время уже созданных записей не сдвинется">
                     <select :id="field.id" v-model="form.timezone" class="control" :aria-describedby="field.describedby">

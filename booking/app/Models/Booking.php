@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $calendar_id
  * @property int $client_id
  * @property string $first_name Имя на момент записи: профиль клиента от него не меняется.
- * @property string $last_name
+ * @property string|null $last_name
  * @property string $phone
  * @property BookingFormat $format
  * @property CarbonImmutable $starts_at
@@ -84,5 +84,11 @@ class Booking extends Model
     public function isCancellable(): bool
     {
         return $this->isActive() && $this->starts_at->isFuture();
+    }
+
+    /** Имя, указанное при записи. Оно может отличаться от имени в аккаунте. */
+    public function clientName(): string
+    {
+        return trim("{$this->first_name} {$this->last_name}");
     }
 }

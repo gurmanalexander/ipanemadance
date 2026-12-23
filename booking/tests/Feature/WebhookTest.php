@@ -47,7 +47,9 @@ class WebhookTest extends TestCase
         $this->assertSame('+79000000001', $created['data']['client']['phone']);
         $this->assertSame('2027-02-02T10:00:00+03:00', $created['data']['booking']['starts_at']);
         $this->assertSame('booking.cancelled', $cancelled['event']);
+        $this->assertNull($created['data']['booking']['cancelled_at']);
         $this->assertSame('client', $cancelled['data']['booking']['cancelled_by']);
+        $this->assertSame('2027-02-01T07:00:00Z', $cancelled['data']['booking']['cancelled_at']);
         $this->assertNotSame($created['id'], $cancelled['id']);
 
         /** @var Request $created */
@@ -55,6 +57,20 @@ class WebhookTest extends TestCase
             $created->body(), (int) $created->header('X-Webhook-Timestamp')[0], 'secret',
         ));
         $this->assertSame(2, WebhookDelivery::query()->where('status', DeliveryStatus::Delivered)->count());
+    }
+
+    public function test_cancellation_by_the_administrator_is_sent_too(): void
+    {
+        Http::fake();
+        $calendar = $this->calendar();
+        $booking = Booking::factory()->for($calendar)->create(['starts_at' => self::SLOT, 'last_name' => null]);
+
+        $this->actingAs($calendar->user)->delete("/admin/bookings/{$booking->id}");
+
+        Http::assertSent(fn (Request $request) => $request['event'] === 'booking.cancelled'
+            && $request['data']['booking']['cancelled_by'] === 'admin'
+            && $request['data']['client']['last_name'] === null);
+        Http::assertSentCount(1);
     }
 
     public function test_repeated_cancellation_sends_one_event(): void

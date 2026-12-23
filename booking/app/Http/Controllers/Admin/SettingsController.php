@@ -37,7 +37,7 @@ final class SettingsController extends Controller
     {
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:60'],
-            'last_name' => ['required', 'string', 'max:60'],
+            'last_name' => ['nullable', 'string', 'max:60'],
             'business_name' => ['nullable', 'string', 'max:80'],
             'timezone' => ['required', 'timezone'],
         ]);
@@ -46,7 +46,7 @@ final class SettingsController extends Controller
         $user = $request->user();
 
         DB::transaction(function () use ($user, $data) {
-            $user->update(Arr::only($data, ['first_name', 'last_name']));
+            $user->update(['first_name' => $data['first_name'], 'last_name' => $data['last_name'] ?? null]);
             $user->calendar?->update(Arr::only($data, ['business_name', 'timezone']));
         });
 

@@ -99,7 +99,7 @@ final class BookingController extends Controller
                     'outside_schedule' => $slot === null && $first->starts_at->isFuture(),
                     'bookings' => $group->map(fn (Booking $booking) => [
                         'id' => $booking->id,
-                        'name' => "{$booking->first_name} {$booking->last_name}",
+                        'name' => $booking->clientName(),
                         'phone' => $booking->phone,
                         'phone_label' => Phone::format($booking->phone),
                         'cancelled_by' => $booking->cancelled_by?->value,

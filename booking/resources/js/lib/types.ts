@@ -2,8 +2,8 @@ export type BookingFormat = 'individual' | 'group';
 
 /** На странице ошибки общих данных нет: запрос мог прерваться до сессии. */
 export interface Shared {
-    user?: { first_name: string; last_name: string; phone: string; phone_label: string; is_admin: boolean } | null;
-    otp: { length: number; test_code: string | null };
+    user?: { first_name: string; last_name: string | null; phone: string; phone_label: string; is_admin: boolean } | null;
+    code_length: number;
     notice?: { success: string | null; error: string | null };
     [key: string]: unknown;
 }

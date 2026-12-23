@@ -24,7 +24,7 @@ final readonly class BookSlot
      *
      * @throws BookingRejected
      */
-    public function handle(Calendar $calendar, User $client, CarbonImmutable $startsAt, string $firstName, string $lastName): Booking
+    public function handle(Calendar $calendar, User $client, CarbonImmutable $startsAt, string $firstName, ?string $lastName = null): Booking
     {
         return DB::transaction(function () use ($calendar, $client, $startsAt, $firstName, $lastName) {
             $calendar = Calendar::query()->lockForUpdate()->findOrFail($calendar->id);

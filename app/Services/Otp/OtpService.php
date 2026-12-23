@@ -5,10 +5,10 @@ namespace App\Services\Otp;
 use App\Models\OtpCode;
 use App\Services\Sms\SmsSender;
 use App\Services\Sms\TestSmsSender;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -90,18 +90,30 @@ final readonly class OtpService
 
         // Сначала увеличиваем счётчик, потом сравниваем: иначе параллельные запросы прошли бы проверку все сразу.
         foreach ($limits as [$key, $max, $seconds]) {
-            if (RateLimiter::hit($key, $seconds) > $max) {
-                $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+            if ($this->hit($key, $seconds) > $max) {
+                $minutes = max(1, (int) ceil(((int) Cache::get("{$key}:until") - now()->getTimestamp()) / 60));
 
                 throw ValidationException::withMessages(['phone' => "Слишком много запросов кода. Попробуйте через {$minutes} мин."]);
             }
         }
 
         // Общий потолок бережёт деньги на счёте, если коды начнут запрашивать тысячами с разных адресов.
-        if (RateLimiter::hit('otp:total', 86_400) > (int) config('booking.otp.max_sends_total_per_day')) {
+        if ($this->hit('otp:total', 86_400) > (int) config('booking.otp.max_sends_total_per_day')) {
             Log::critical('Исчерпан дневной лимит SMS: вход и запись новых клиентов остановлены');
 
             throw ValidationException::withMessages(['phone' => 'Сейчас не получается отправить код. Попробуйте позже.']);
         }
+    }
+
+    /**
+     * Не RateLimiter::hit(): при одновременных запросах он может принять чужую первую попытку за новое окно
+     * и записать единицу поверх набежавшего счётчика. Тогда уходит больше SMS, чем разрешено.
+     */
+    private function hit(string $key, int $seconds): int
+    {
+        Cache::add("{$key}:until", now()->addSeconds($seconds)->getTimestamp(), $seconds);
+        Cache::add($key, 0, $seconds);
+
+        return (int) Cache::increment($key);
     }
 }

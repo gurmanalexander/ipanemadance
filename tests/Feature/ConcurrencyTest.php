@@ -12,10 +12,8 @@ use App\Models\Calendar;
 use App\Models\User;
 use App\Services\Otp\OtpService;
 use Carbon\CarbonImmutable;
-use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Facade;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
@@ -63,8 +61,6 @@ class ConcurrencyTest extends TestCase
     public function test_parallel_code_requests_do_not_exceed_the_limit(): void
     {
         config(['cache.default' => 'database', 'booking.otp.max_sends_per_10_minutes' => 3]);
-        $this->app->forgetInstance(RateLimiter::class);
-        Facade::clearResolvedInstance(RateLimiter::class);
 
         $results = $this->race(array_fill(0, 12, function () {
             try {

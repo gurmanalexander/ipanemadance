@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Прежний прототип лежит рядом, его классы в сборку не нужны. */
+@source not '../../prototype';
 @import '@fontsource-variable/onest';
 
 @source '../js';

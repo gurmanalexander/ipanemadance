@@ -1,21 +1,17 @@
-name: Booking
+name: CI
 
 on:
   push:
-    paths: ['booking/**', '.github/workflows/booking.yml']
+    paths-ignore: ['prototype/**', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['booking/**', '.github/workflows/booking.yml']
+    paths-ignore: ['prototype/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
 
 concurrency:
-  group: booking-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
-
-defaults:
-  run:
-    working-directory: booking
 
 jobs:
   test:
@@ -41,7 +37,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: booking/package-lock.json
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
       - run: cp .env.example .env && php artisan key:generate
@@ -62,4 +57,4 @@ jobs:
         if: failure()
         with:
           name: playwright
-          path: booking/test-results
+          path: test-results

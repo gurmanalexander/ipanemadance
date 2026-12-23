@@ -1,8 +1,8 @@
-# Публикация демо на GitHub Pages. Запускается ТОЛЬКО вручную (Actions → Deploy demo → Run workflow),
+# Публикация прежнего прототипа (папка prototype) на GitHub Pages. Запускается ТОЛЬКО вручную (Actions → Deploy demo → Run workflow),
 # чтобы прототип не оказался в открытом доступе без явного решения.
 # Pages включается автоматически (configure-pages, enablement). Если шаг упадёт из-за прав —
 # включите вручную: Settings → Pages → Source: «GitHub Actions».
-name: Deploy demo to GitHub Pages
+name: Deploy prototype to GitHub Pages
 
 on:
   workflow_dispatch:
@@ -25,14 +25,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: prototype/package-lock.json
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - run: npm ci
+        working-directory: prototype
       - run: npm run build
+        working-directory: prototype
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: prototype/dist
 
   deploy:
     needs: build

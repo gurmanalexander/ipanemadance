@@ -2,6 +2,9 @@
 .env.*
 .git
 docs
+.github
+prototype
+video
 e2e
 node_modules
 public/build

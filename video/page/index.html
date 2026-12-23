@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- Публичная страница с видео. Публикуется на GitHub Pages вместе с прототипом: .github/workflows/pages.yml -->
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Окошко — видео</title>
+    <meta name="description" content="Онлайн-запись для сервисного бизнеса: три коротких видео.">
+    <meta property="og:title" content="Окошко — онлайн-запись для сервисного бизнеса">
+    <meta property="og:description" content="Три коротких видео: администратору, клиенту и что бывает, когда всё идёт не по плану.">
+    <meta property="og:image" content="https://gurmanalexander.github.io/ipanemadance/okoshko/admin.jpg">
+    <meta property="og:url" content="https://gurmanalexander.github.io/ipanemadance/okoshko/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+    <style>
+        * { box-sizing: border-box }
+        html { scroll-behavior: smooth }
+        body { margin: 0; background: #f5f6f8; color: #16181d; font: 17px/1.5 Onest, system-ui, sans-serif }
+        main { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px }
+        header { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600 }
+        header img { width: 28px }
+        h1 { margin: 32px 0 8px; font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -.02em }
+        p { margin: 0; color: #5b6270 }
+        nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px }
+        a { color: #0b7a58; text-underline-offset: 4px }
+        a:focus-visible, video:focus-visible { outline: 3px solid #0b7a58; outline-offset: 3px }
+        section { margin-top: 48px; scroll-margin-top: 24px }
+        h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.25 }
+        video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; border: 1px solid #d5d8df; border-radius: 16px; background: #16181d }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+    </style>
+</head>
+<body>
+<main>
+    <header><img src="favicon.svg" alt="">Окошко</header>
+    <h1>Онлайн-запись для сервисного бизнеса</h1>
+    <p>Администратор настраивает расписание и отправляет ссылку, клиент записывается сам. Видео можно смотреть без звука: есть титры.</p>
+    <nav aria-label="Видео">
+        <a href="#admin">Администратору</a>
+        <a href="#client">Клиенту</a>
+        <a href="#cases">Нештатные случаи</a>
+        <a href="https://github.com/gurmanalexander/ipanemadance">Код на GitHub</a>
+    </nav>
+
+    <section id="admin">
+        <h2>Администратору</h2>
+        <p>Регистрация, расписание, записи клиентов и вебхуки. 1:52</p>
+        <video controls playsinline preload="metadata" poster="admin.jpg" src="admin.mp4" aria-label="Видео для администратора"></video>
+    </section>
+    <section id="client">
+        <h2>Клиенту</h2>
+        <p>Запись по ссылке, запись к другому администратору, отмена и вход с другого телефона. 1:12</p>
+        <video controls playsinline preload="metadata" poster="client.jpg" src="client.mp4" aria-label="Видео для клиента"></video>
+    </section>
+    <section id="cases">
+        <h2>Когда всё идёт не по плану</h2>
+        <p>Ошибки ввода, занятое место, отмена администратором, сбой внешней системы. 2:12</p>
+        <video controls playsinline preload="metadata" poster="cases.jpg" src="cases.mp4" aria-label="Видео о нештатных случаях"></video>
+    </section>
+</main>
+<script>
+    // Играет только одно видео: запуск следующего ставит остальные на паузу.
+    const videos = document.querySelectorAll('video');
+    videos.forEach((video) => video.addEventListener('play', () => videos.forEach((other) => other === video || other.pause())));
+</script>
+</body>
+</html>

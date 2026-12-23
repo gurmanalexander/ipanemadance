@@ -20,7 +20,7 @@ npm run build          # статика в dist/ (относительные п�
 npm run build:single   # весь MVP одним файлом: dist-single/index.html — можно открыть с диска или переслать
 ```
 
-Публикация на GitHub Pages — вручную: `Actions → Deploy prototype to GitHub Pages → Run workflow`
+Публикация на GitHub Pages — вручную: `Actions → Deploy site to GitHub Pages → Run workflow`
 (предварительно `Settings → Pages → Source: GitHub Actions`).
 
 ## Что внутри

@@ -4,15 +4,15 @@
 
 Предбоевая версия (MVP). Стек: Laravel 13, Vue 3 + TypeScript (Inertia), PostgreSQL 16, Tailwind CSS 4.
 
-[![Администратор настраивает расписание, клиент записывается по ссылке, запись появляется у администратора](docs/images/preview.gif)](public/help-media/admin.mp4)
+[![Администратор настраивает расписание, клиент записывается по ссылке, запись появляется у администратора](docs/images/preview.gif)](https://gurmanalexander.github.io/ipanemadance/okoshko/)
 
-Это короткая версия без звука. Полные видео с озвучкой — ниже.
+**[▶ Смотреть видео с озвучкой](https://gurmanalexander.github.io/ipanemadance/okoshko/)**
 
 ## Видео и документы
 
 | | |
 | --- | --- |
-| Видео | [для администратора](public/help-media/admin.mp4) · [для клиента](public/help-media/client.mp4) · [когда всё идёт не по плану](public/help-media/cases.mp4) |
+| Видео | [для администратора](https://gurmanalexander.github.io/ipanemadance/okoshko/#admin) · [для клиента](https://gurmanalexander.github.io/ipanemadance/okoshko/#client) · [когда всё идёт не по плану](https://gurmanalexander.github.io/ipanemadance/okoshko/#cases) |
 | Помощь | В сервисе: `/help`, частые вопросы и видео. [Инструкция с картинками](docs/06-guide.md) |
 | Требования | [Задание](docs/00-task.md) · [Аудит](docs/01-audit.md) · [Спецификация](docs/02-spec.md) · [Сверка с заданием](docs/05-checklist.md) |
 | Решения | [Опросник и правки](docs/03-decisions.md) · [Все случаи и их проверка](docs/07-cases.md) |

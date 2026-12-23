@@ -66,7 +66,7 @@ async function scene(browser, name, viewport, state) {
         last = data;
         if (active?.name === name) save(data);
     });
-    await session.send('Page.startScreencast', { format: 'jpeg', quality: 95, everyNthFrame: 1 });
+    await session.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: 1920, maxHeight: 1920 });
 
     function save(data) {
         const file = `${String(timeline.frames.length).padStart(6, '0')}.jpg`;
@@ -153,7 +153,11 @@ async function say(id, actions = async () => {}, tail = 350) {
 }
 
 (async () => {
-    const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP okoshko.test 127.0.0.1'] });
+    const browser = await chromium.launch({
+        // Масштаб нужен и здесь: без него кадры снимаются в половинном размере. Язык — для поля даты.
+        args: ['--host-resolver-rules=MAP okoshko.test 127.0.0.1', '--force-device-scale-factor=1.5', '--lang=ru-RU'],
+        env: { ...process.env, LANGUAGE: 'ru', LANG: 'ru_RU.UTF-8' },
+    });
     const desktop = { width: 1280, height: 640 };
     const phone = { width: 390, height: 640 };
 
@@ -290,7 +294,7 @@ async function say(id, actions = async () => {}, tail = 350) {
     });
     await say('custom', async () => {
         await admin.click(a.getByText('Своя система'));
-        await admin.moveTo(a.getByLabel('Адрес'));
+        await admin.moveTo(a.getByLabel('Адрес', { exact: true }));
     });
     await admin.page.getByText('Тестовая система').click();
     admin.stop();

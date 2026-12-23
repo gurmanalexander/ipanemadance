@@ -33,6 +33,7 @@ def compose(job):
     if scene == 'client':
         canvas.paste(Image.open(work / 'overlay' / 'phone.png'), (0, 0))
     shot = Image.open(work / 'frames' / file).convert('RGB')
+    assert shot.height == 960, f'Кадр {shot.size} вместо 960 точек в высоту'
     canvas.paste(shot, ((1920 - shot.width) // 2, 0))
     canvas.paste(Image.open(work / 'overlay' / f'caption-{segment:02d}.png'), (0, 960))
     canvas.save(composed / name, quality=95)
@@ -56,7 +57,7 @@ if __name__ == '__main__':
     delays = ';'.join(f"[{i + 2}:a]adelay={int(s['start'])}[a{i}]" for i, s in enumerate(segments))
     mix = ''.join(f'[a{i}]' for i in range(len(segments))) + f'amix=inputs={len(segments)}:normalize=0,apad[voice]'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', work / 'video.txt', '-i', work / 'chapters.txt', *voices,
-                    '-filter_complex', f'{delays};{mix}', '-map', '0:v', '-map', '[voice]', '-map_metadata', '1', '-t', f'{total / 1000:.3f}',
-                    '-r', '30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-tune', 'animation', '-pix_fmt', 'yuv420p',
+                    '-filter_complex', f'[0:v]fps=30,tpad=stop_mode=clone:stop_duration=30[v];{delays};{mix}', '-map', '[v]', '-map', '[voice]', '-map_metadata', '1', '-t', f'{total / 1000:.3f}',
+                    '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-tune', 'animation', '-pix_fmt', 'yuv420p',
                     '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', target], check=True)
     print('\n'.join(f'{stamp(c[0])[3:8]} {c[1]}' for c in chapters))

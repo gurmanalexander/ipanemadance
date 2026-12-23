@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Otp\CodeSender;
 use App\Services\Otp\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -147,6 +149,23 @@ class AuthenticationTest extends TestCase
 
         $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertSessionHasErrors('code');
         $this->post('/login', ['phone' => $user->phone, 'code' => $sender->code])->assertRedirect('/my');
+    }
+
+    public function test_sms_gateway_receives_the_code_and_its_failure_is_explained(): void
+    {
+        config(['booking.otp.driver' => 'http', 'booking.otp.http.url' => 'https://sms.example/send', 'booking.otp.http.token' => 'token']);
+        $this->app->forgetInstance(OtpService::class);
+        Http::fake(['*' => Http::sequence()->push(['ok' => true])->push(status: 500)->pushFailedConnection()]);
+
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://sms.example/send'
+            && $request->hasHeader('Authorization', 'Bearer token')
+            && $request['phone'] === '+79000000001'
+            && preg_match('/\b\d{6}\b/', $request['text']) === 1);
+
+        foreach (['+79000000002', '+79000000003'] as $phone) {
+            $this->post('/login/code', ['phone' => $phone])->assertRedirect()->assertSessionHasErrors('phone');
+        }
     }
 
     public function test_test_code_cannot_be_enabled_in_production_by_accident(): void

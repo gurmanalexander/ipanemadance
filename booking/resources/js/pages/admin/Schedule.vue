@@ -95,12 +95,12 @@ function overlap(position: number) {
     return other && `Пересекается с ${other.starts_at}–${other.ends_at}.`;
 }
 
-/** «10:00–12:00 и 18:00–20:00» — время начала записей в каждом интервале. */
+/** «10:00–12:00 и 18:00–20:00» — первое и последнее начало записи в каждом интервале. */
 const summary = (intervals: { interval: Interval }[]) =>
     intervals
         .map(({ interval }) => slotTimes(interval))
-        .map((times) => (times.length > 1 ? `с ${times[0]} до ${times.at(-1)}` : `в ${times[0]}`))
-        .join(', ');
+        .map((times) => (times.length > 1 ? `${times[0]}–${times.at(-1)}` : times[0]))
+        .join(' и ');
 
 const signature = (weekday: number) => JSON.stringify(copyOf(weekday, 0));
 const canApplyToAll = (weekday: number) => enabledDays.value.some((day) => signature(day.weekday) !== signature(weekday));
@@ -233,7 +233,7 @@ useUnsavedGuard(() => form.isDirty && !form.processing);
                         />
                         <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                             <span class="text-muted" data-testid="times">
-                                {{ day.times.length }} {{ plural(day.times.length, 'запись', 'записи', 'записей') }} в день: начало {{ summary(day.intervals) }}
+                                {{ day.times.length }} {{ plural(day.times.length, 'запись', 'записи', 'записей') }} в день, начало в {{ summary(day.intervals) }}
                             </span>
                             <button v-if="findGap(day.weekday)" type="button" class="link py-1" @click="add(day.weekday)">Добавить интервал</button>
                             <button v-if="canApplyToAll(day.weekday)" type="button" class="link py-1" @click="applyToAll(day.weekday)">Так же во все рабочие дни</button>

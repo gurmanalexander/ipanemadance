@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 work=$(realpath -m "$1")
 mkdir -p "$work" docs/video
 
-python3 video/speak.py "$work" ${2:+"$2"}
+${PYTHON:-python3} video/speak.py "$work" ${2:+"$2"}
 
 export DB_DATABASE=booking_video APP_URL=http://okoshko.test PHP_CLI_SERVER_WORKERS=6 WEBHOOK_SINK_ENABLED=true WEBHOOK_SINK_URL=http://127.0.0.1
 php artisan migrate:fresh --force >/dev/null

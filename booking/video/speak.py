@@ -1,6 +1,7 @@
 """Озвучивает реплики из narration.json: python speak.py <рабочая папка> [модель piper .onnx]
 
-Без модели используется RHVoice (apt install rhvoice rhvoice-russian).
+Готовое видео озвучил RHVoice, голос Elena (apt install rhvoice rhvoice-russian).
+По проверке распознаванием речи он разборчивее русских голосов piper, хотя звучит менее живо.
 """
 import json, pathlib, subprocess, sys, wave
 
@@ -11,7 +12,7 @@ out.mkdir(parents=True, exist_ok=True)
 items = json.loads((pathlib.Path(__file__).parent / 'narration.json').read_text())
 
 if model:
-    from piper import PiperVoice, SynthesisConfig
+    from piper_tts import PiperVoice, SynthesisConfig
     voice = PiperVoice.load(model)
     config = SynthesisConfig(length_scale=1.0)
 

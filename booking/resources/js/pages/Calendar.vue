@@ -6,22 +6,23 @@ import DayGrid from '@/components/DayGrid.vue';
 import PhoneField from '@/components/PhoneField.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
-import { capitalize, differsFromLocal, fullDay, plural } from '@/lib/dates';
+import { capitalize, clientOffset, clientTime, dayMonth, fullDay, offsetLabel, plural } from '@/lib/dates';
+import { focusFirstError, useLiveErrors } from '@/lib/forms';
+import { useSteps } from '@/lib/steps';
 import type { Day, MyBooking, Shared, Slot } from '@/lib/types';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     calendar: { slug: string; title: string; timezone: string; timezone_label: string };
     days: Day[];
-    mine: string[];
+    mine: { starts_at: string; date: string; time: string }[];
     booked: MyBooking | null;
 }>();
 
 const page = usePage<Shared>();
 const user = computed(() => page.props.user);
 
-const step = ref<'time' | 'details' | 'code'>('time');
 const slotError = ref<string | null>(null);
 const panel = useTemplateRef<HTMLElement>('panel');
 
@@ -38,15 +39,21 @@ const form = useForm({
     code: '',
 });
 const picked = ref<Slot | null>(null);
+useLiveErrors(form, ['first_name', 'last_name', 'phone']);
 
-const showsOtherTimezone = computed(() => {
-    const first = props.days.flatMap((day) => day.slots)[0];
+const { step, forward, back } = useSteps(['time', 'details', 'code'], () => picked.value !== null);
 
-    return first !== undefined && differsFromLocal(first.starts_at, props.calendar.timezone);
+/** Разница с часами клиента в минутах. Показываем её, только если она есть. */
+const offset = computed(() => {
+    const first = props.booked ?? props.days.flatMap((day) => day.slots)[0];
+
+    return first ? clientOffset(first.starts_at, props.calendar.timezone) : 0;
 });
 
+const isMine = (slot: Slot) => props.mine.some((booking) => booking.starts_at === slot.starts_at);
+
 const slotNote = (slot: Slot) => {
-    if (props.mine.includes(slot.starts_at)) {
+    if (isMine(slot)) {
         return 'Вы записаны';
     }
 
@@ -57,13 +64,31 @@ const slotNote = (slot: Slot) => {
     return slot.format === 'group' ? `Группа, ${slot.free} ${plural(slot.free, 'место', 'места', 'мест')}` : 'Индивидуально';
 };
 
-const isAvailable = (slot: Slot) => slot.free > 0 && !props.mine.includes(slot.starts_at);
+const isAvailable = (slot: Slot) => slot.free > 0 && !isMine(slot);
 
-async function go(next: typeof step.value) {
-    step.value = next;
+async function showPanel() {
     await nextTick();
-    panel.value?.focus({ preventScroll: true });
     panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+/** Для экранной читалки и клавиатуры фокус переходит в новый шаг. Поле кода берёт его само. */
+watch(step, async (current) => {
+    await showPanel();
+
+    if (current !== 'code') {
+        panel.value?.focus({ preventScroll: true });
+    }
+});
+
+function chooseDay(event: MouseEvent) {
+    slotError.value = null;
+    back('time');
+    showPanel();
+
+    // detail = 0 — день выбран с клавиатуры: переносим фокус к времени, а не заставляем пройти весь месяц.
+    if (event.detail === 0) {
+        panel.value?.focus({ preventScroll: true });
+    }
 }
 
 function pick(slot: Slot) {
@@ -71,12 +96,12 @@ function pick(slot: Slot) {
     form.starts_at = slot.starts_at;
     form.clearErrors();
     slotError.value = null;
-    go('details');
+    forward('details');
 }
 
 const url = computed(() => `/c/${props.calendar.slug}`);
 
-const sendCode = () => form.post(`${url.value}/code`, { preserveScroll: true, preserveState: true, onSuccess: () => step.value !== 'code' && go('code') });
+const sendCode = () => form.post(`${url.value}/code`, { preserveScroll: true, preserveState: true, onSuccess: () => forward('code'), onError: focusFirstError });
 
 const book = () =>
     form.post(`${url.value}/bookings`, {
@@ -89,9 +114,10 @@ const book = () =>
                 // Введённые данные остаются в форме, расписание уже обновлено ответом сервера.
                 slotError.value = error;
                 form.code = '';
-                go('time');
+                back('time');
             } else if (errors.phone || errors.first_name || errors.last_name) {
-                go('details');
+                back('details');
+                focusFirstError();
             }
         },
     });
@@ -125,7 +151,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                 <h1 class="mt-4 text-2xl font-semibold">Вы записаны</h1>
                 <p class="mt-4 text-lg font-medium">{{ capitalize(fullDay(booked.date)) }}, {{ booked.time }}–{{ booked.end_time }}</p>
                 <p class="text-muted">{{ booked.title }}</p>
-                <p v-if="showsOtherTimezone" class="mt-1 text-sm text-muted">Время: {{ booked.timezone_label }}</p>
+                <p v-if="offset" class="mt-1 text-sm text-muted">Время: {{ booked.timezone_label }}. У вас будет {{ clientTime(booked.starts_at, booked.date) }}</p>
                 <div class="mt-6 flex flex-col gap-2">
                     <AppButton href="/my">Мои записи</AppButton>
                     <AppButton variant="secondary" :href="url">Записаться ещё</AppButton>
@@ -137,18 +163,23 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
         <template v-else>
             <h1 class="text-3xl font-semibold sm:text-4xl">{{ calendar.title }}</h1>
             <p class="mt-2 text-muted">
-                Запись длится 1 час. Время: {{ calendar.timezone_label }}<template v-if="showsOtherTimezone"> — отличается от вашего</template>.
+                Запись длится 1 час. Время: {{ calendar.timezone_label }}.
+                <template v-if="offset">У вас на часах {{ offsetLabel(offset) }}.</template>
+            </p>
+
+            <p v-if="mine.length" class="mt-4 rounded-control bg-accent-soft px-4 py-3" data-testid="mine">
+                Вы записаны: {{ mine.map((booking) => `${dayMonth(booking.date)} в ${booking.time}`).join(', ') }}. <Link href="/my" class="link">Мои записи</Link>
             </p>
 
             <div v-if="!hasTimes" class="card mt-8 p-8 text-center">
-                <h2 class="text-xl font-semibold">Свободного времени пока нет</h2>
-                <p class="mt-2 text-muted">Загляните позже: расписание обновляется.</p>
+                <h2 class="text-xl font-semibold">Запись пока закрыта</h2>
+                <p class="mt-2 text-muted">Загляните позже или свяжитесь с тем, кто прислал ссылку.</p>
             </div>
 
             <div v-else class="mt-8 grid items-start gap-4 md:grid-cols-2 md:gap-6">
                 <section class="card p-4 sm:p-6" :class="{ 'max-md:hidden': step !== 'time' }" aria-label="Выбор даты">
                     <h2 class="mb-2 text-lg font-semibold">Выберите день</h2>
-                    <DayGrid v-model="date" :days="days" @update:model-value="((step = 'time'), (slotError = null))" />
+                    <DayGrid v-model="date" :days="days" :mine="mine.map((booking) => booking.date)" @choose="chooseDay" />
                 </section>
 
                 <section ref="panel" class="card p-4 outline-none sm:p-6" tabindex="-1" aria-live="polite">
@@ -178,9 +209,12 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                         <div class="mb-5 flex items-start justify-between gap-3 border-b border-line pb-4">
                             <div>
                                 <h2 class="text-lg font-semibold">{{ capitalize(fullDay(date)) }}</h2>
-                                <p class="text-muted">{{ picked.time }}–{{ picked.end_time }}, {{ picked.format === 'group' ? 'групповая запись' : 'индивидуальная запись' }}</p>
+                                <p>
+                                    {{ picked.time }}–{{ picked.end_time }}<span v-if="offset" class="text-muted">, у вас {{ clientTime(picked.starts_at, date) }}</span>
+                                </p>
+                                <p class="text-muted">{{ picked.format === 'group' ? 'Групповая запись' : 'Индивидуальная запись' }}</p>
                             </div>
-                            <button type="button" class="link py-0.5" @click="go('time')">Изменить</button>
+                            <button type="button" class="link py-0.5 whitespace-nowrap" @click="back('time')">Другое время</button>
                         </div>
 
                         <form v-if="step === 'details'" class="space-y-5" @submit.prevent="submitDetails">
@@ -204,7 +238,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                             action="Записаться"
                             @submit="book"
                             @resend="sendCode"
-                            @back="go('details')"
+                            @back="back('details')"
                         />
                     </template>
                 </section>

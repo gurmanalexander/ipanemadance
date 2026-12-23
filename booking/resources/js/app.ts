@@ -2,6 +2,9 @@ import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/vue3';
 import { createApp, h, type DefineComponent } from 'vue';
+import { listenToHistory } from '@/lib/history';
+
+listenToHistory();
 
 const pages = import.meta.glob<{ default: DefineComponent }>('./pages/**/*.vue');
 

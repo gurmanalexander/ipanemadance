@@ -1,0 +1,78 @@
+# Демо-стенд: docker compose up --build → http://localhost:8000
+# Это не конфигурация для продакшна: ключ шифрования общеизвестен, код подтверждения всегда 0000.
+x-app: &app
+    build: .
+    image: okoshko
+    environment: &env
+        APP_NAME: Окошко
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        APP_KEY: ${APP_KEY:-base64:ZGVtby1rZXktZm9yLWxvY2FsLXVzZS1vbmx5LTEyMzQ=}
+        APP_URL: http://localhost:8000
+        APP_LOCALE: ru
+        DB_CONNECTION: pgsql
+        DB_HOST: db
+        DB_DATABASE: booking
+        DB_USERNAME: booking
+        DB_PASSWORD: booking
+        SESSION_DRIVER: database
+        SESSION_LIFETIME: 10080
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        OTP_DRIVER: test
+        OTP_ALLOW_TEST_IN_PRODUCTION: 'true'
+        WEBHOOK_SINK_ENABLED: 'true'
+        WEBHOOK_SINK_URL: http://web
+
+services:
+    db:
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_DB: booking
+            POSTGRES_USER: booking
+            POSTGRES_PASSWORD: booking
+        volumes: ['db:/var/lib/postgresql/data']
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U booking']
+            interval: 3s
+            retries: 20
+
+    # Один раз готовит базу. Демо-данные добавляются только в пустую.
+    setup:
+        <<: *app
+        user: application
+        entrypoint: []
+        command: sh -c "php artisan migrate --force && php artisan demo:seed"
+        healthcheck: { disable: true }
+        depends_on:
+            db: { condition: service_healthy }
+
+    web:
+        <<: *app
+        ports: ['8000:80']
+        depends_on:
+            setup: { condition: service_completed_successfully }
+
+    queue:
+        <<: *app
+        user: application
+        entrypoint: []
+        command: php artisan queue:work --max-time=3600
+        restart: unless-stopped
+        healthcheck: { disable: true }
+        depends_on:
+            # Тестовая «внешняя система» живёт в web: ждём её, чтобы не начинать с повторов.
+            web: { condition: service_healthy }
+
+    scheduler:
+        <<: *app
+        user: application
+        entrypoint: []
+        command: php artisan schedule:work
+        restart: unless-stopped
+        healthcheck: { disable: true }
+        depends_on:
+            setup: { condition: service_completed_successfully }
+
+volumes:
+    db:

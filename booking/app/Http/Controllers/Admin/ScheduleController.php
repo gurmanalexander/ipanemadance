@@ -32,7 +32,7 @@ final class ScheduleController extends Controller
         ]);
     }
 
-    public function update(ScheduleRequest $request, SaveSchedule $saveSchedule): RedirectResponse
+    public function update(ScheduleRequest $request, SaveSchedule $saveSchedule, Availability $availability): RedirectResponse
     {
         /** @var Calendar $calendar */
         $calendar = $request->user()?->calendar;
@@ -40,6 +40,8 @@ final class ScheduleController extends Controller
 
         $saveSchedule->handle($calendar, $request->intervals(), $request->closedDates());
 
-        return back()->with($isFirstTime ? ['just_published' => true] : ['success' => 'Расписание сохранено.']);
+        return back()->with($isFirstTime
+            ? ['just_published' => true]
+            : ['success' => 'Расписание сохранено.'.$availability->outsideNotice($calendar->refresh())]);
     }
 }

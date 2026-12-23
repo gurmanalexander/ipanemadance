@@ -13,11 +13,12 @@ const startOptions = computed(() => timeOptions(0, 1440 - SLOT_MINUTES, interval
 const endOptions = computed(() => timeOptions(toMinutes(interval.value.starts_at) + SLOT_MINUTES, 1440, interval.value.ends_at));
 
 function setStart(value: string) {
+    const length = toMinutes(interval.value.ends_at) - toMinutes(interval.value.starts_at);
     interval.value.starts_at = value;
 
-    // Конец не может оказаться раньше начала: сдвигаем его, а не показываем ошибку.
+    // Если новый час начала позже конца, переносим интервал целиком: 14–17 становится 18–21, а не 18–19.
     if (toMinutes(interval.value.ends_at) < toMinutes(value) + SLOT_MINUTES) {
-        interval.value.ends_at = toTime(toMinutes(value) + SLOT_MINUTES);
+        interval.value.ends_at = toTime(Math.min(toMinutes(value) + length, 1440));
     }
 }
 
@@ -40,7 +41,7 @@ function setFormat(value: Interval['format']) {
                 </select>
             </div>
 
-            <fieldset class="flex rounded-control bg-canvas p-1 ring-1 ring-line">
+            <fieldset class="flex rounded-control max-md:order-2 bg-canvas p-1 ring-1 ring-line">
                 <legend class="sr-only">Формат записи</legend>
                 <label
                     v-for="option in [
@@ -56,13 +57,13 @@ function setFormat(value: Interval['format']) {
                 </label>
             </fieldset>
 
-            <label v-if="interval.format === 'group'" class="flex items-center gap-2 text-sm">
+            <label v-if="interval.format === 'group'" class="flex items-center gap-2 text-sm max-md:order-2">
                 <span class="text-muted">до</span>
                 <input v-model.number="interval.capacity" class="control !w-[72px] !px-2 text-center" type="number" inputmode="numeric" min="2" max="100" required aria-label="Максимум участников" :aria-invalid="Boolean(errors.capacity)" />
                 <span class="text-muted">человек</span>
             </label>
 
-            <button v-if="removable" type="button" class="rounded p-2 text-muted hover:text-danger" :aria-label="`Удалить интервал ${interval.starts_at}–${interval.ends_at}`" title="Удалить интервал" @click="emit('remove')">
+            <button v-if="removable" type="button" class="ml-auto rounded p-2 max-md:order-1 text-muted hover:text-danger" :aria-label="`Удалить интервал ${interval.starts_at}–${interval.ends_at}`" title="Удалить интервал" @click="emit('remove')">
                 <AppIcon name="trash" />
             </button>
         </div>

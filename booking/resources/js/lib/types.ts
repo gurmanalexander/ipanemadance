@@ -32,6 +32,7 @@ export interface Interval {
 
 export interface MyBooking {
     id: string;
+    starts_at: string;
     title: string;
     slug: string;
     date: string;

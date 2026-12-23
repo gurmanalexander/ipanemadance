@@ -28,24 +28,24 @@ const isCurrent = (href: string) => page.url.split('?')[0] === href;
             <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
                 <Link href="/" class="py-4" aria-label="Окошко, на главную"><AppLogo /></Link>
 
-                <nav v-if="isAdminArea" class="order-last -mx-4 flex w-[calc(100%+2rem)] overflow-x-auto px-2 sm:order-none sm:mx-0 sm:w-auto sm:px-0" aria-label="Разделы">
+                <nav v-if="isAdminArea" class="order-last -mx-4 flex w-[calc(100%+2rem)] justify-between overflow-x-auto px-2 sm:order-none sm:mx-0 sm:w-auto sm:px-0" aria-label="Разделы">
                     <Link
                         v-for="tab in tabs"
                         :key="tab.href"
                         :href="tab.href"
                         :aria-current="isCurrent(tab.href) ? 'page' : undefined"
-                        class="border-b-2 px-2 py-3 text-[15px] font-medium whitespace-nowrap transition sm:px-3 sm:py-[18px]"
+                        class="-mb-px border-b-2 px-1.5 py-3 text-sm font-medium whitespace-nowrap transition sm:px-3 sm:py-5 sm:text-[15px]"
                         :class="isCurrent(tab.href) ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'"
                     >
                         {{ tab.label }}
                     </Link>
                 </nav>
 
-                <div class="ml-auto flex items-center gap-1 text-[15px]">
+                <div class="-mr-2 ml-auto flex items-center gap-1 text-[15px]">
                     <template v-if="user">
                         <Link v-if="user.is_admin && !isAdminArea" href="/admin" class="rounded-control px-3 py-2 font-medium text-muted hover:text-ink">Мой календарь</Link>
-                        <Link v-if="page.url !== '/my'" href="/my" class="rounded-control px-3 py-2 font-medium text-muted hover:text-ink">
-                            {{ isAdminArea ? 'Кабинет клиента' : 'Мои записи' }}
+                        <Link v-if="page.url !== '/my'" href="/my" :class="{ 'max-sm:hidden': user.is_admin && !isAdminArea }" class="rounded-control px-3 py-2 font-medium text-muted hover:text-ink">
+                            {{ isAdminArea ? 'Куда я записан' : 'Мои записи' }}
                         </Link>
                         <Link href="/logout" method="post" as="button" class="rounded-control p-2 text-muted hover:text-ink" aria-label="Выйти" title="Выйти">
                             <AppIcon name="logout" />

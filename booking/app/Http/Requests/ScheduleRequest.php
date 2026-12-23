@@ -16,13 +16,13 @@ final class ScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'intervals' => ['present', 'array', 'max:84'],
+            'intervals' => ['present', 'list', 'max:84'],
             'intervals.*.weekday' => ['required', 'integer', 'between:1,7'],
             'intervals.*.starts_at' => ['required', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
             'intervals.*.ends_at' => ['required', 'string', 'regex:/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/'],
             'intervals.*.format' => ['required', Rule::enum(BookingFormat::class)],
             'intervals.*.capacity' => ['required', 'integer', 'between:1,100'],
-            'closed_dates' => ['present', 'array', 'max:366'],
+            'closed_dates' => ['present', 'list', 'max:366'],
             'closed_dates.*' => ['required', 'string', 'date_format:Y-m-d'],
         ];
     }

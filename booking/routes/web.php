@@ -48,4 +48,4 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-Route::post('/webhook-sink/{calendar}', WebhookSinkController::class)->whereNumber('calendar')->name('webhook-sink');
+Route::post('/webhook-sink/{calendar}', WebhookSinkController::class)->where('calendar', '[0-9]{1,18}')->name('webhook-sink');

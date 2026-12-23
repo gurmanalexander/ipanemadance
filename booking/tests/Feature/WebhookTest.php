@@ -148,6 +148,86 @@ class WebhookTest extends TestCase
         $this->assertSame(1, $requests);
     }
 
+    public function test_events_of_one_booking_arrive_in_order(): void
+    {
+        Http::fake(['*' => Http::sequence()->push(status: 500)->push(status: 200)->push(status: 200)]);
+
+        $this->bookAsGuest($this->calendar(), self::SLOT);
+        $this->delete('/my/bookings/'.Booking::query()->sole()->id);
+        Http::assertSentCount(1);
+
+        $this->travel(61)->seconds();
+        $this->artisan('webhooks:retry');
+
+        $this->assertSame(['booking.created', 'booking.created', 'booking.cancelled'], Http::recorded()->map(fn (array $pair) => $pair[0]['event'])->all());
+        $this->assertSame(2, WebhookDelivery::query()->where('status', DeliveryStatus::Delivered)->count());
+    }
+
+    public function test_unexpected_failure_is_visible_and_not_endless(): void
+    {
+        Http::fake(fn () => throw new \RuntimeException('Сбой'));
+        $this->bookAsGuest($this->calendar(), self::SLOT)->assertSessionHasNoErrors();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->travel(1)->day();
+            $this->artisan('webhooks:retry');
+        }
+
+        $delivery = WebhookDelivery::query()->sole();
+        $this->assertSame([DeliveryStatus::Failed, 6, 'Не удалось отправить событие'], [$delivery->status, $delivery->attempts, $delivery->error]);
+    }
+
+    public function test_event_left_by_a_crashed_worker_stops_after_the_last_attempt(): void
+    {
+        Http::fake();
+        Queue::fake();
+        $this->bookAsGuest($this->calendar(), self::SLOT);
+        $delivery = WebhookDelivery::query()->sole();
+
+        // Процесс упал на второй попытке: после двух минут событие берёт другой.
+        $delivery->update(['attempts' => 2, 'next_attempt_at' => now()->addMinutes(2)]);
+        app()->call([new DeliverWebhook($delivery->id), 'handle']);
+        Http::assertNothingSent();
+        $this->travel(2)->minutes();
+        app()->call([new DeliverWebhook($delivery->id), 'handle']);
+        $this->assertSame(DeliveryStatus::Delivered, $delivery->refresh()->status);
+
+        $delivery->update(['status' => DeliveryStatus::Pending, 'attempts' => 6, 'next_attempt_at' => now()]);
+        app()->call([new DeliverWebhook($delivery->id), 'handle']);
+        $this->assertSame(DeliveryStatus::Failed, $delivery->refresh()->status);
+        Http::assertSentCount(1);
+    }
+
+    public function test_manual_retry_does_not_interfere_with_a_running_attempt(): void
+    {
+        Queue::fake();
+        $calendar = $this->calendar();
+        $this->bookAsGuest($calendar, self::SLOT);
+        $id = WebhookDelivery::query()->sole()->id;
+
+        Http::fake(function () use ($calendar, $id) {
+            $this->actingAs($calendar->user)->post("/admin/webhook/deliveries/{$id}/retry")->assertRedirect();
+            app()->call([new DeliverWebhook($id), 'handle']);
+
+            return Http::response();
+        });
+        app()->call([new DeliverWebhook($id), 'handle']);
+
+        Http::assertSentCount(1);
+        $this->assertSame([DeliveryStatus::Delivered, 1], [WebhookDelivery::query()->sole()->status, WebhookDelivery::query()->sole()->attempts]);
+    }
+
+    public function test_retries_wait_while_the_queue_is_stuck(): void
+    {
+        Http::fake(['*' => Http::response(status: 500)]);
+        $this->bookAsGuest($this->calendar(), self::SLOT);
+        $this->travel(61)->seconds();
+
+        Queue::shouldReceive('size')->once()->andReturn(1000);
+        Queue::shouldReceive('push')->never();
+        $this->artisan('webhooks:retry')->assertSuccessful();
+    }
+
     public function test_test_system_checks_signature_and_ignores_duplicates(): void
     {
         $calendar = $this->calendar(WebhookMode::Test);
@@ -166,6 +246,7 @@ class WebhookTest extends TestCase
 
         config(['booking.webhooks.sink_enabled' => false]);
         $send('secret', time())->assertNotFound();
+        $this->post('/webhook-sink/99999999999999999999999')->assertNotFound();
     }
 
     public function test_settings_and_journal(): void
@@ -196,12 +277,28 @@ class WebhookTest extends TestCase
         (new UrlGuard)->inspect($url);
     }
 
+    public function test_cyrillic_domain_is_converted(): void
+    {
+        $guard = new class extends UrlGuard
+        {
+            protected function resolve(string $host): array
+            {
+                return ['93.184.216.34'];
+            }
+        };
+
+        $this->assertSame(
+            ['url' => 'https://xn--e1afmkfd.xn--p1ai:8443/хук?a=1', 'host' => 'xn--e1afmkfd.xn--p1ai', 'port' => 8443, 'ip' => '93.184.216.34'],
+            $guard->inspect('https://пример.рф:8443/хук?a=1'),
+        );
+    }
+
     /** @return list<list<string>> */
     public static function unsafeUrls(): array
     {
         return array_map(fn (string $url) => [$url], [
             'https://127.0.0.1/', 'https://localhost/', 'https://10.0.0.1/', 'https://192.168.1.1/', 'https://169.254.169.254/latest/meta-data',
-            'https://[::1]/', 'https://[::ffff:127.0.0.1]/', 'https://[fd00::1]/', 'https://0.0.0.0/', 'https://100.64.0.1/', 'https://2130706433/',
+            'https://[::1]/', 'https://[::ffff:127.0.0.1]/', 'https://[fd00::1]/', 'https://0.0.0.0/', 'https://100.64.0.1/', 'https://2130706433/', 'https://224.0.0.1/', 'https://[ff02::1]/', 'https://[2002:7f00:1::]/', 'https://[64:ff9b::a9fe:a9fe]/', 'https://[1.1.1.1]/',
             'http://93.184.216.34/', 'https://user:pass@93.184.216.34/', 'ftp://93.184.216.34/', 'file:///etc/passwd', 'example.com', '',
         ]);
     }

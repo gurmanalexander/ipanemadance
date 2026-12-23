@@ -87,16 +87,13 @@ final readonly class OtpService
             ["otp:ip:{$ip}", (int) config('booking.otp.max_sends_per_ip_10_minutes'), 600],
         ];
 
-        foreach ($limits as [$key, $max]) {
-            if (RateLimiter::tooManyAttempts($key, $max)) {
+        // Сначала увеличиваем счётчик, потом сравниваем: иначе параллельные запросы прошли бы проверку все сразу.
+        foreach ($limits as [$key, $max, $seconds]) {
+            if (RateLimiter::hit($key, $seconds) > $max) {
                 $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
 
                 throw ValidationException::withMessages(['phone' => "Слишком много запросов кода. Попробуйте через {$minutes} мин."]);
             }
-        }
-
-        foreach ($limits as [$key, , $seconds]) {
-            RateLimiter::hit($key, $seconds);
         }
     }
 }

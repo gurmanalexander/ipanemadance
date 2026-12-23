@@ -3,13 +3,20 @@
 namespace Tests\Feature;
 
 use App\Actions\BookSlot;
+use App\Actions\CancelBooking;
+use App\Enums\CancelledBy;
+use App\Enums\WebhookMode;
 use App\Exceptions\BookingRejected;
 use App\Models\Booking;
 use App\Models\Calendar;
 use App\Models\User;
+use App\Services\Otp\OtpService;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
 
@@ -51,6 +58,41 @@ class ConcurrencyTest extends TestCase
 
         $this->assertSame(1, array_count_values($results)['booked'] ?? 0);
         $this->assertSame(1, Booking::query()->count());
+    }
+
+    public function test_parallel_code_requests_do_not_exceed_the_limit(): void
+    {
+        config(['cache.default' => 'database', 'booking.otp.max_sends_per_10_minutes' => 3]);
+        $this->app->forgetInstance(RateLimiter::class);
+        Facade::clearResolvedInstance(RateLimiter::class);
+
+        $results = $this->race(array_fill(0, 12, function () {
+            try {
+                app(OtpService::class)->send('+79000000001', '203.0.113.1');
+
+                return 'sent';
+            } catch (ValidationException) {
+                return 'limited';
+            }
+        }));
+
+        $this->assertSame(['limited' => 9, 'sent' => 3], collect($results)->countBy()->sortKeys()->all());
+    }
+
+    public function test_parallel_cancellation_creates_one_event(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create(['webhook_mode' => WebhookMode::Custom, 'webhook_url' => 'https://93.184.216.34/hook']);
+        $booking = Booking::factory()->for($calendar)->create(['starts_at' => '2027-02-02T07:00:00Z']);
+        config(['queue.default' => 'null']);
+
+        $results = $this->race(array_fill(0, 8, function () use ($booking) {
+            app(CancelBooking::class)->handle(Booking::query()->findOrFail($booking->id), CancelledBy::Client);
+
+            return 'done';
+        }));
+
+        $this->assertSame(['done'], array_values(array_unique($results)));
+        $this->assertDatabaseCount('webhook_deliveries', 1);
     }
 
     private function book(Calendar $calendar, User $client): string

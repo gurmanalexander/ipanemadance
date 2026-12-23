@@ -33,6 +33,7 @@
     body {
         min-height: 100dvh;
         line-height: 1.5;
+        overflow-wrap: anywhere;
     }
 
     h1, h2, h3 {
@@ -83,6 +84,13 @@
         &:hover { border-color: var(--color-ink); }
         &:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; border-color: transparent; }
         &[aria-invalid='true'] { border-color: var(--color-danger); }
+    }
+
+    /* Стрелки числового поля сдвигают число от центра. */
+    .control[type='number'] {
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button { appearance: none; }
     }
 
     select.control {

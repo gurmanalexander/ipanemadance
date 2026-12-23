@@ -1,58 +1,99 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Окошко — онлайн-запись для сервисного бизнеса
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Администратор настраивает расписание и получает ссылку. Клиент открывает её, выбирает время и записывается, подтвердив телефон.
 
-## About Laravel
+Стек: Laravel 13, Vue 3 + TypeScript (Inertia), PostgreSQL 16, Tailwind CSS 4.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**[Обучающее видео](docs/video/okoshko-guide.mp4)** · [Инструкция с картинками](docs/06-guide.md) · [Спецификация](docs/02-spec.md) · [Сверка с заданием](docs/05-checklist.md)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Запуск
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Docker — одна команда
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+docker compose up --build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Откройте <http://localhost:8000>. База создастся и заполнится демо-данными сама.
 
-## Contributing
+### Без Docker
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Нужны PHP 8.3+ с расширениями `intl`, `pdo_pgsql` и `pcntl`, Composer, Node.js 22 и PostgreSQL 14+.
 
-## Code of Conduct
+```bash
+createuser -P booking            # пароль: booking
+createdb -O booking booking
+composer setup                   # зависимости, .env, база, демо-данные, сборка
+composer dev                     # сервер, очередь, планировщик и Vite
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Что посмотреть
 
-## Security Vulnerabilities
+Код подтверждения везде `0000`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Кто | Телефон | Где |
+| --- | --- | --- |
+| Администратор, студия танца | +7 900 000-00-01 | <http://localhost:8000/login> |
+| Администратор без названия бизнеса | +7 900 000-00-02 | там же |
+| Клиент с записями к обоим | +7 900 000-00-11 | там же |
+| Новый клиент | любой номер | <http://localhost:8000/c/ritm-demo> |
 
-## License
+Сценарий на 3 минуты:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. Создайте свой календарь: рабочая неделя уже заполнена, достаточно нажать «Сохранить и получить ссылку».
+2. Откройте ссылку в режиме инкогнито и запишитесь.
+3. Вернитесь к администратору: запись — в «Записях», событие — в «Интеграции».
+4. Отмените запись в кабинете клиента: место снова свободно, во внешнюю систему ушло второе событие.
+
+## Как устроено
+
+```
+app/
+  Actions/             BookSlot, CancelBooking, SaveSchedule — все изменения данных
+  Services/Schedule/   расчёт слотов и свободных мест
+  Services/Otp/        коды подтверждения и способы их отправки
+  Services/Webhooks/   журнал событий, отправка, подпись, проверка адресов
+  Http/                контроллеры и проверка форм
+resources/js/          страницы и компоненты Vue
+tests/                 тесты PHPUnit на настоящем PostgreSQL
+e2e/                   сквозные тесты Playwright
+```
+
+**Места не продаются дважды.** Запись идёт в транзакции, которая блокирует строку календаря (`SELECT … FOR UPDATE`), пересчитывает места и только потом создаёт запись. [Тест](tests/Feature/ConcurrencyTest.php) запускает 20 процессов на 5 мест: записываются ровно 5. Если убрать блокировку, он падает.
+
+**Слоты вычисляются, а не хранятся.** Правка расписания видна сразу, рассинхронизации нет. Занятость считается по пересечению времени: старая запись 10:00–11:00 закрывает и новый слот 10:30.
+
+**Webhook не теряется и не мешает записи.** Событие сохраняется в одной транзакции с записью и отправляется из очереди. При сбое — ещё 5 попыток за 7 часов, затем ручной повтор. Подпись HMAC-SHA256, постоянный идентификатор события. Адреса внутренней сети запрещены.
+
+**Время.** В базе UTC, показываем в поясе бизнеса. Переход на летнее время учтён.
+
+Почему выбраны эти решения и что отвергнуто — в [спецификации](docs/02-spec.md#5-технические-решения).
+
+## Проверки
+
+```bash
+createdb -O booking booking_test && createdb -O booking booking_e2e
+composer check        # стиль, статический анализ, тесты PHP
+npm run build         # проверка типов и сборка
+npx playwright install chromium && npm run e2e
+```
+
+Всё это выполняет и [CI](../.github/workflows/booking.yml).
+
+## Перед выходом в продакшн
+
+Функции готовы, осталось то, что зависит от инфраструктуры и поставщиков:
+
+- **SMS.** `OTP_DRIVER=http`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_TOKEN`. Коды станут случайными, шестизначными. Формат запроса конкретного провайдера меняется в [HttpCodeSender](app/Services/Otp/HttpCodeSender.php). С настоящим шлюзом не проверялось: платные сервисы в задании не нужны. С кодом `0000` в продакшне приложение не запустится, пока это не разрешено явно.
+- **Ключ и домен.** Свой `APP_KEY`, `APP_URL` с `https://`, `SESSION_SECURE_COOKIE=true`, `TRUSTED_PROXIES` — адрес балансировщика.
+- **Процессы.** Веб, `php artisan queue:work` и `php artisan schedule:work`.
+- **Тестовая система.** `WEBHOOK_SINK_ENABLED=false`.
+- **Персональные данные.** Текст политики и согласия — за юристом.
+
+## Что дальше
+
+Напоминания о записи, перенос вместо отмены, услуги с разной длительностью, несколько сотрудников. В задании этого нет, поэтому сознательно не сделано.
+
+## Инструменты ИИ и время
+
+См. [docs/04-ai-and-time.md](docs/04-ai-and-time.md).

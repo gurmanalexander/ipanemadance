@@ -36,9 +36,26 @@ export const plural = (count: number, one: string, few: string, many: string) =>
     return form === 'one' ? one : form === 'few' ? few : many;
 };
 
-/** Отличается ли время на часах у клиента от времени бизнеса в этот момент. */
-export const differsFromLocal = (iso: string, timezone: string) => {
-    const time = (timeZone?: string) => new Date(iso).toLocaleString('ru-RU', { timeZone });
+/** На сколько минут часы клиента впереди часов бизнеса. */
+export const clientOffset = (iso: string, timezone: string) => {
+    const clock = (timeZone?: string) => Date.parse(`${new Date(iso).toLocaleString('sv-SE', { timeZone })}Z`);
 
-    return time() !== time(timezone);
+    return Math.round((clock() - clock(timezone)) / 60_000);
+};
+
+/** «на 7 часов больше», «на 1 час 30 минут меньше» */
+export const offsetLabel = (minutes: number) => {
+    const hours = Math.floor(Math.abs(minutes) / 60);
+    const rest = Math.abs(minutes) % 60;
+    const parts = [hours && `${hours} ${plural(hours, 'час', 'часа', 'часов')}`, rest && `${rest} ${plural(rest, 'минуту', 'минуты', 'минут')}`];
+
+    return `на ${parts.filter(Boolean).join(' ')} ${minutes > 0 ? 'больше' : 'меньше'}`;
+};
+
+/** Время на часах клиента. Если там уже другой день, добавляем дату. */
+export const clientTime = (iso: string, businessDate: string) => {
+    const moment = new Date(iso);
+    const time = moment.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+    return moment.toLocaleDateString('sv-SE') === businessDate ? time : `${time}, ${moment.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
 };

@@ -7,8 +7,9 @@ import SiteLayout from '@/layouts/SiteLayout.vue';
 import { addDays, fullDay, plural } from '@/lib/dates';
 import { SLOT_MINUTES, slotTimes, toMinutes, toTime, WEEKDAYS } from '@/lib/schedule';
 import type { Interval } from '@/lib/types';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { useUnsavedGuard } from '@/lib/unsaved';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     link: string | null;
@@ -47,8 +48,6 @@ const enabledDays = computed(() => days.value.filter((day) => day.intervals.leng
 const copyOf = (weekday: number, target: number) => form.intervals.filter((interval) => interval.weekday === weekday).map((interval) => ({ ...interval, weekday: target }));
 
 function toggle(weekday: number) {
-    form.clearErrors();
-
     if (form.intervals.some((interval) => interval.weekday === weekday)) {
         form.intervals = form.intervals.filter((interval) => interval.weekday !== weekday);
 
@@ -60,37 +59,103 @@ function toggle(weekday: number) {
     form.intervals.push(...(similar ? copyOf(similar.weekday, weekday) : [workday(weekday)]));
 }
 
-const lastEnd = (weekday: number) => Math.max(...form.intervals.filter((interval) => interval.weekday === weekday).map((interval) => toMinutes(interval.ends_at)));
-const canAdd = (weekday: number) => lastEnd(weekday) + SLOT_MINUTES <= 1440;
+/** Свободный промежуток для нового интервала: сначала после последнего, затем любой другой. */
+function findGap(weekday: number) {
+    const busy = form.intervals
+        .filter((interval) => interval.weekday === weekday)
+        .map((interval) => ({ from: toMinutes(interval.starts_at), to: toMinutes(interval.ends_at) }))
+        .sort((a, b) => a.from - b.from);
+    const edges = [0, ...busy.map((interval) => interval.to)];
+    const gaps = edges.map((from, index) => ({ from, to: busy[index]?.from ?? 1440 })).filter((gap) => gap.to - gap.from >= SLOT_MINUTES);
+
+    return gaps.at(-1);
+}
 
 function add(weekday: number) {
-    const start = lastEnd(weekday) + 2 * SLOT_MINUTES <= 1440 ? lastEnd(weekday) + SLOT_MINUTES : lastEnd(weekday);
+    const gap = findGap(weekday);
 
-    form.intervals.push({ ...workday(weekday), starts_at: toTime(start), ends_at: toTime(Math.min(start + 3 * SLOT_MINUTES, 1440)) });
+    if (gap) {
+        // Оставляем час на перерыв, если он помещается.
+        const start = gap.from > 0 && gap.to - gap.from >= 2 * SLOT_MINUTES ? gap.from + SLOT_MINUTES : gap.to < 1440 ? Math.max(gap.from, gap.to - 3 * SLOT_MINUTES) : gap.from;
+        form.intervals.push({ ...workday(weekday), starts_at: toTime(start), ends_at: toTime(Math.min(start + 3 * SLOT_MINUTES, gap.to)) });
+    }
 }
+
+/** Пересечение видно сразу, не дожидаясь сохранения. */
+function overlap(position: number) {
+    const current = form.intervals[position]!;
+    const other = form.intervals.find(
+        (interval, index) =>
+            index < position &&
+            interval.weekday === current.weekday &&
+            toMinutes(interval.starts_at) < toMinutes(current.ends_at) &&
+            toMinutes(interval.ends_at) > toMinutes(current.starts_at),
+    );
+
+    return other && `Пересекается с ${other.starts_at}–${other.ends_at}.`;
+}
+
+/** «10:00–12:00 и 18:00–20:00» — время начала записей в каждом интервале. */
+const summary = (intervals: { interval: Interval }[]) =>
+    intervals
+        .map(({ interval }) => slotTimes(interval))
+        .map((times) => (times.length > 1 ? `с ${times[0]} до ${times.at(-1)}` : `в ${times[0]}`))
+        .join(', ');
+
+const signature = (weekday: number) => JSON.stringify(copyOf(weekday, 0));
+const canApplyToAll = (weekday: number) => enabledDays.value.some((day) => signature(day.weekday) !== signature(weekday));
+
+watch(
+    () => form.intervals,
+    () => form.clearErrors(),
+    { deep: true },
+);
 
 function remove(position: number) {
     form.intervals.splice(position, 1);
-    form.clearErrors();
 }
 
 function applyToAll(weekday: number) {
     const targets = enabledDays.value.map((day) => day.weekday);
     form.intervals = targets.flatMap((target) => copyOf(weekday, target));
-    form.clearErrors();
 }
 
 const newClosedDate = ref('');
+const dateError = ref('');
+const lastDate = computed(() => addDays(props.today, 365));
 
-function closeDate() {
-    if (newClosedDate.value >= props.today && !form.closed_dates.includes(newClosedDate.value)) {
-        form.closed_dates = [...form.closed_dates, newClosedDate.value].sort();
+async function closeDate() {
+    const date = newClosedDate.value;
+
+    if (!date) {
+        return true;
     }
 
+    if (date < props.today || date > lastDate.value) {
+        dateError.value = 'Выберите дату от сегодня до года вперёд.';
+
+        return false;
+    }
+
+    form.closed_dates = [...new Set([...form.closed_dates, date])].sort();
     newClosedDate.value = '';
+    dateError.value = '';
+    await nextTick();
+    document.querySelector(`[data-closed="${date}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    return true;
 }
 
-const save = () =>
+async function save() {
+    // Дату могли выбрать и забыть нажать «Закрыть дату».
+    if (!(await closeDate())) {
+        return;
+    }
+
+    submit();
+}
+
+const submit = () =>
     form.put('/admin/schedule', {
         preserveScroll: true,
         onSuccess: async () => {
@@ -111,20 +176,7 @@ const save = () =>
 
 const hasChanges = computed(() => isFirstTime.value || form.isDirty);
 
-// Не даём случайно потерять правки. Первый вход не в счёт: там ещё нечего терять.
-const isUnsaved = () => form.isDirty && !form.processing;
-const onUnload = (event: BeforeUnloadEvent) => isUnsaved() && event.preventDefault();
-const stopGuard = router.on('before', ({ detail: { visit } }) => {
-    if (visit.method === 'get' && !visit.prefetch && visit.url.pathname !== '/admin/schedule' && isUnsaved()) {
-        return confirm('Изменения в расписании не сохранены. Уйти со страницы?');
-    }
-});
-
-onMounted(() => addEventListener('beforeunload', onUnload));
-onBeforeUnmount(() => {
-    removeEventListener('beforeunload', onUnload);
-    stopGuard();
-});
+useUnsavedGuard(() => form.isDirty && !form.processing);
 </script>
 
 <template>
@@ -144,9 +196,9 @@ onBeforeUnmount(() => {
         <p v-if="outside_count > 0" class="mt-5 flex gap-2.5 rounded-control bg-warn-soft p-3 text-warn">
             <AppIcon name="warning" class="mt-0.5" />
             <span>
-                {{ outside_count }} {{ plural(outside_count, 'запись', 'записи', 'записей') }} вне нового расписания.
-                {{ plural(outside_count, 'Она сохранена', 'Они сохранены', 'Они сохранены') }} —
-                <Link href="/admin" class="font-medium underline underline-offset-2">проверьте список</Link>.
+                {{ outside_count }} {{ plural(outside_count, 'запись не попадает', 'записи не попадают', 'записей не попадают') }} в текущее расписание.
+                {{ plural(outside_count, 'Она не отменена', 'Они не отменены', 'Они не отменены') }}.
+                <Link href="/admin" class="font-medium underline underline-offset-2">Посмотреть записи</Link>
             </span>
         </p>
 
@@ -164,7 +216,7 @@ onBeforeUnmount(() => {
                     </label>
 
                     <p v-if="!day.intervals.length" class="flex items-center text-muted max-md:hidden">Выходной</p>
-                    <div v-else class="space-y-3">
+                    <div v-else class="space-y-4">
                         <IntervalRow
                             v-for="{ interval, position } in day.intervals"
                             :key="position"
@@ -172,7 +224,7 @@ onBeforeUnmount(() => {
                             :day="day.name"
                             :removable="day.intervals.length > 1"
                             :errors="{
-                                starts_at: errors[`intervals.${position}.starts_at`],
+                                starts_at: overlap(position) ?? errors[`intervals.${position}.starts_at`],
                                 ends_at: errors[`intervals.${position}.ends_at`],
                                 capacity: errors[`intervals.${position}.capacity`],
                             }"
@@ -181,10 +233,10 @@ onBeforeUnmount(() => {
                         />
                         <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                             <span class="text-muted" data-testid="times">
-                                {{ day.times.length }} {{ plural(day.times.length, 'запись', 'записи', 'записей') }} по часу: {{ day.times[0] }}<template v-if="day.times.length > 1"> … {{ day.times.at(-1) }}</template>
+                                {{ day.times.length }} {{ plural(day.times.length, 'запись', 'записи', 'записей') }} в день: начало {{ summary(day.intervals) }}
                             </span>
-                            <button v-if="canAdd(day.weekday)" type="button" class="link py-1" @click="add(day.weekday)">Добавить интервал</button>
-                            <button v-if="enabledDays.length > 1" type="button" class="link py-1" @click="applyToAll(day.weekday)">Так же во все рабочие дни</button>
+                            <button v-if="findGap(day.weekday)" type="button" class="link py-1" @click="add(day.weekday)">Добавить интервал</button>
+                            <button v-if="canApplyToAll(day.weekday)" type="button" class="link py-1" @click="applyToAll(day.weekday)">Так же во все рабочие дни</button>
                         </div>
                     </div>
                 </li>
@@ -194,11 +246,12 @@ onBeforeUnmount(() => {
                 <h2 class="text-lg font-semibold">Нерабочие даты</h2>
                 <p class="text-muted">Праздники и отпуск. Недельное расписание не изменится.</p>
                 <div class="mt-4 flex flex-wrap items-center gap-2">
-                    <input v-model="newClosedDate" type="date" class="control !w-44" :min="today" :max="addDays(today, 365)" aria-label="Нерабочая дата" @keydown.enter.prevent="closeDate" />
+                    <input v-model="newClosedDate" type="date" class="control !w-44" :min="today" :max="lastDate" aria-label="Нерабочая дата" :aria-invalid="Boolean(dateError)" @input="dateError = ''" @keydown.enter.prevent="closeDate" />
                     <AppButton variant="secondary" :disabled="!newClosedDate" @click="closeDate">Закрыть дату</AppButton>
                 </div>
+                <p v-if="dateError" class="mt-1.5 text-sm text-danger" role="alert">{{ dateError }}</p>
                 <ul v-if="form.closed_dates.length" class="mt-4 flex flex-wrap gap-2" data-testid="closed-dates">
-                    <li v-for="date in form.closed_dates" :key="date" class="flex items-center gap-1 rounded-full bg-canvas py-1 pr-1 pl-4 ring-1 ring-line">
+                    <li v-for="date in form.closed_dates" :key="date" :data-closed="date" class="flex scroll-mb-28 items-center gap-1 rounded-full bg-canvas py-1 pr-1 pl-4 ring-1 ring-line">
                         {{ fullDay(date) }}
                         <button type="button" class="rounded-full p-1.5 text-muted hover:text-danger" :aria-label="`Открыть ${fullDay(date)}`" @click="form.closed_dates = form.closed_dates.filter((item) => item !== date)">
                             <AppIcon name="close" class="!size-4" />
@@ -207,8 +260,8 @@ onBeforeUnmount(() => {
                 </ul>
             </section>
 
-            <div v-if="hasChanges" class="sticky bottom-4 z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card bg-ink p-3 pl-5 text-white shadow-lg">
-                <span>{{ isFirstTime ? 'Проверьте часы и сохраните' : 'Есть несохранённые изменения' }}</span>
+            <div v-if="hasChanges" class="sticky bottom-4 z-10 mt-6 flex items-center justify-between gap-3 rounded-card bg-ink p-3 pl-5 text-white shadow-lg">
+                <span>{{ isFirstTime ? 'Всё верно?' : 'Не сохранено' }}</span>
                 <AppButton type="submit" :loading="form.processing">{{ isFirstTime ? 'Сохранить и получить ссылку' : 'Сохранить' }}</AppButton>
             </div>
         </form>

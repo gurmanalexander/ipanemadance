@@ -3,6 +3,7 @@ import AppButton from '@/components/AppButton.vue';
 import FormField from '@/components/FormField.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
+import { focusFirstError, useLiveErrors } from '@/lib/forms';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -12,7 +13,8 @@ const props = defineProps<{
 
 const { phone_label, ...fields } = props.profile;
 const form = useForm(fields);
-const save = () => form.put('/admin/settings', { preserveScroll: true, onSuccess: () => form.defaults() });
+useLiveErrors(form, ['first_name', 'last_name', 'business_name']);
+const save = () => form.put('/admin/settings', { preserveScroll: true, onSuccess: () => form.defaults(), onError: focusFirstError });
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const save = () => form.put('/admin/settings', { preserveScroll: true, onSuccess
                     <TextField v-model="form.first_name" label="Имя" :error="form.errors.first_name" autocomplete="given-name" :maxlength="60" />
                     <TextField v-model="form.last_name" label="Фамилия" :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
                 </div>
-                <FormField v-slot="field" label="Часовой пояс" :error="form.errors.timezone" hint="Уже созданные записи останутся на тот же момент времени">
+                <FormField v-slot="field" label="Часовой пояс" :error="form.errors.timezone" hint="Время уже созданных записей не сдвинется">
                     <select :id="field.id" v-model="form.timezone" class="control" :aria-describedby="field.describedby">
                         <option v-for="timezone in timezones" :key="timezone.value" :value="timezone.value">{{ timezone.label }}</option>
                     </select>

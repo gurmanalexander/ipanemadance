@@ -33,7 +33,7 @@ class BookingTest extends TestCase
 
         $this->get("/c/{$calendar->slug}")->assertInertia(fn (AssertableInertia $page) => $page
             ->where('days.1.slots.0.free', 0)
-            ->where('mine', [self::SLOT]));
+            ->where('mine', [['starts_at' => self::SLOT, 'date' => '2027-02-02', 'time' => '10:00']]));
     }
 
     public function test_wrong_code_does_not_create_a_booking(): void

@@ -104,6 +104,7 @@ final class BookingController extends Controller
 
         return [
             'id' => $booking->id,
+            'starts_at' => $booking->starts_at->toIso8601ZuluString(),
             'title' => $calendar->title(),
             'slug' => $calendar->slug,
             'date' => $start->toDateString(),

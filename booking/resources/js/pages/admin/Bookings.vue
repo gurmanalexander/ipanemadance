@@ -87,7 +87,7 @@ const cancel = () =>
                 v-for="item in tabs"
                 :key="item.id"
                 :href="item.id === 'upcoming' ? '/admin' : `/admin?tab=${item.id}`"
-                class="rounded-control px-3 py-2 text-[15px] font-medium"
+                class="rounded-control px-2.5 py-2 text-sm font-medium sm:px-3 sm:text-[15px]"
                 :class="tab === item.id ? 'bg-ink text-white' : 'text-muted hover:bg-ink/5 hover:text-ink'"
                 :aria-current="tab === item.id ? 'page' : undefined"
             >
@@ -104,7 +104,7 @@ const cancel = () =>
             <h2 class="text-lg font-semibold">{{ capitalize(fullDay(date)) }}</h2>
             <ul class="card mt-2 divide-y divide-line">
                 <li v-for="slot in daySlots" :key="slot.time + slot.format" class="grid gap-x-6 gap-y-2 p-4 sm:grid-cols-[180px_1fr] sm:px-5">
-                    <div>
+                    <div class="sm:pt-1">
                         <p class="font-semibold">{{ slot.time }}–{{ slot.end_time }}</p>
                         <p class="text-sm text-muted">
                             {{ slot.format === 'group' ? 'Группа' : 'Индивидуально' }}<template v-if="slot.format === 'group' && tab !== 'cancelled'">, {{ slot.taken }}<template v-if="slot.capacity"> из {{ slot.capacity }}</template></template>
@@ -114,7 +114,7 @@ const cancel = () =>
                     <ul class="space-y-1">
                         <li v-for="booking in slot.bookings" :key="booking.id" class="flex items-center gap-x-4">
                             <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 max-sm:py-1">
-                                <span class="min-w-0 font-medium break-words">{{ booking.name }}</span>
+                                <span class="min-w-0 font-medium sm:w-56">{{ booking.name }}</span>
                                 <a :href="`tel:${booking.phone}`" class="whitespace-nowrap text-muted hover:text-ink max-sm:w-full">{{ booking.phone_label }}</a>
                                 <span v-if="booking.cancelled_by" class="text-sm text-muted">{{ booking.cancelled_by === 'admin' ? 'Отменили вы' : 'Отменил клиент' }}</span>
                             </div>

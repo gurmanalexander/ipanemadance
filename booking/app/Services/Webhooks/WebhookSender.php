@@ -4,11 +4,14 @@ namespace App\Services\Webhooks;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\WebhookMode;
+use App\Jobs\DeliverWebhook;
 use App\Models\Calendar;
 use App\Models\WebhookDelivery;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 final readonly class WebhookSender
 {
@@ -23,6 +26,19 @@ final readonly class WebhookSender
 
         $delivery = WebhookDelivery::query()->with('calendar')->findOrFail($deliveryId);
 
+        try {
+            $this->send($delivery);
+        } catch (Throwable $e) {
+            // Любой сбой должен быть виден в журнале и не должен повторяться бесконечно.
+            report($e);
+            $this->retryLater($delivery, null, 'Не удалось отправить событие');
+        }
+
+        $this->releaseNext($delivery);
+    }
+
+    private function send(WebhookDelivery $delivery): void
+    {
         try {
             [$url, $options] = $this->target($delivery->calendar);
         } catch (UnsafeUrl $e) {
@@ -45,7 +61,8 @@ final readonly class WebhookSender
             ])
                 ->withUserAgent('Okoshko-Webhook/1.0')
                 ->timeout((int) config('booking.webhooks.timeout_seconds'))
-                ->withOptions(['allow_redirects' => false, ...$options])
+                // Тело ответа не нужно: не храним его, каким бы большим оно ни было.
+                ->withOptions(['allow_redirects' => false, 'sink' => '/dev/null', ...$options])
                 ->withBody($body, 'application/json')
                 ->post($url);
         } catch (ConnectionException) {
@@ -62,14 +79,33 @@ final readonly class WebhookSender
     /**
      * Попытку забирает ровно один обработчик. Срок аренды — 2 минуты: если процесс упадёт
      * посреди отправки, событие не зависнет, его подберёт планировщик.
+     *
+     * События одной записи уходят по порядку: иначе отмена могла бы прийти раньше создания.
      */
     private function claim(string $deliveryId): bool
     {
-        return WebhookDelivery::query()
+        $due = fn () => WebhookDelivery::query()
             ->whereKey($deliveryId)
             ->where('status', DeliveryStatus::Pending)
-            ->where('next_attempt_at', '<=', now())
-            ->update(['attempts' => DB::raw('attempts + 1'), 'next_attempt_at' => now()->addMinutes(2)]) === 1;
+            ->where('next_attempt_at', '<=', now());
+
+        // Процесс упал на последней попытке: больше не пробуем.
+        $due()->where('attempts', '>=', $this->maxAttempts())->update([
+            'status' => DeliveryStatus::Failed, 'next_attempt_at' => null, 'error' => 'Отправка прервалась',
+        ]);
+
+        return $due()
+            ->whereNotExists(fn (Builder $query) => $query
+                ->from('webhook_deliveries as earlier')
+                ->whereColumn('earlier.booking_id', 'webhook_deliveries.booking_id')
+                ->whereColumn('earlier.id', '<', 'webhook_deliveries.id')
+                ->where('earlier.status', DeliveryStatus::Pending))
+            ->update([
+                'attempts' => DB::raw('attempts + 1'),
+                'next_attempt_at' => now()->addMinutes(2),
+                'error' => null,
+                'response_status' => null,
+            ]) === 1;
     }
 
     /**
@@ -88,10 +124,11 @@ final readonly class WebhookSender
             throw new UnsafeUrl('Отправка событий отключена');
         }
 
-        ['host' => $host, 'port' => $port, 'ip' => $ip] = $this->guard->inspect($calendar->webhook_url);
+        ['url' => $url, 'host' => $host, 'port' => $port, 'ip' => $ip] = $this->guard->inspect($calendar->webhook_url);
         $address = str_contains($ip, ':') ? "[{$ip}]" : $ip;
 
-        return [$calendar->webhook_url, ['curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$address}"]]]];
+        // Без прокси: иначе имя определял бы он, и проверенный IP ни на что бы не влиял.
+        return [$url, ['proxy' => '', 'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$address}"]]]];
     }
 
     private function retryLater(WebhookDelivery $delivery, ?int $status, string $error): void
@@ -105,21 +142,59 @@ final readonly class WebhookSender
             return;
         }
 
-        $delivery->fill([
+        $this->save($delivery, [
             'next_attempt_at' => now()->addMinutes($delay),
             'response_status' => $status,
             'error' => $error,
-        ])->save();
+        ]);
     }
 
     private function finish(WebhookDelivery $delivery, DeliveryStatus $result, ?int $status = null, ?string $error = null): void
     {
-        $delivery->fill([
+        $this->save($delivery, [
             'status' => $result,
             'next_attempt_at' => null,
             'response_status' => $status,
             'error' => $error,
             'delivered_at' => $result === DeliveryStatus::Delivered ? now() : null,
-        ])->save();
+        ]);
+    }
+
+    /**
+     * Записывает итог, только если попытка всё ещё наша: пока мы ждали ответа, срок аренды мог истечь.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function save(WebhookDelivery $delivery, array $values): void
+    {
+        WebhookDelivery::query()
+            ->whereKey($delivery->id)
+            ->where('status', DeliveryStatus::Pending)
+            ->where('attempts', $delivery->attempts)
+            ->update(['url' => $delivery->url, ...$values]);
+    }
+
+    /** Следующее событие той же записи ждало этого: отправляем его сразу, а не через минуту. */
+    private function releaseNext(WebhookDelivery $delivery): void
+    {
+        if ($delivery->refresh()->status === DeliveryStatus::Pending) {
+            return;
+        }
+
+        $next = WebhookDelivery::query()
+            ->where('booking_id', $delivery->booking_id)
+            ->where('id', '>', $delivery->id)
+            ->where('status', DeliveryStatus::Pending)
+            ->oldest('id')
+            ->value('id');
+
+        if ($next !== null) {
+            DeliverWebhook::dispatch($next);
+        }
+    }
+
+    private function maxAttempts(): int
+    {
+        return count(config('booking.webhooks.backoff_minutes')) + 1;
     }
 }

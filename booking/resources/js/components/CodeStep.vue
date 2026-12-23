@@ -45,14 +45,24 @@ onMounted(() => {
 });
 onBeforeUnmount(() => clearInterval(timer));
 
+// Следим за концом отправки, а не за текстом ошибки: при второй такой же ошибке текст не меняется.
 watch(
-    () => props.error,
-    (error) => {
-        if (error) {
-            code.value = '';
-            input.value?.focus();
+    () => props.loading,
+    (isLoading) => {
+        if (isLoading || !props.error) {
+            return;
+        }
+
+        code.value = '';
+        input.value?.focus();
+
+        // Код сгорел: просить подождать перед запросом нового незачем.
+        if (props.error.includes('Запросите новый')) {
+            clearInterval(timer);
+            wait.value = 0;
         }
     },
+    { flush: 'post' },
 );
 </script>
 
@@ -61,7 +71,7 @@ watch(
         <p class="text-muted">
             Отправили код на <span class="whitespace-nowrap font-medium text-ink">{{ phone }}</span
             >.
-            <button type="button" class="link" @click="emit('back')">Изменить</button>
+            <button type="button" class="link" @click="emit('back')">Другой номер</button>
         </p>
 
         <FormField v-slot="field" label="Код из сообщения" :error="error" :hint="otp.test_code ? `Тестовый режим: введите ${otp.test_code}` : undefined">

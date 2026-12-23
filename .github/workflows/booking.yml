@@ -1,0 +1,65 @@
+name: Booking
+
+on:
+  push:
+    paths: ['booking/**', '.github/workflows/booking.yml']
+  pull_request:
+    paths: ['booking/**', '.github/workflows/booking.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: booking-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: booking
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: booking
+          POSTGRES_DB: booking_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U booking" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_pgsql, pcntl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: booking/package-lock.json
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Code style
+        run: vendor/bin/pint --test
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Type check and build
+        run: npm run build
+      - name: PHP tests
+        run: php artisan test
+      - name: Browser tests
+        run: |
+          PGPASSWORD=booking createdb -h localhost -U booking booking_e2e
+          npx playwright install --with-deps chromium
+          npx playwright test --trace on-first-retry
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: booking/test-results

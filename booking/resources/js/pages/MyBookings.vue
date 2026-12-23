@@ -71,7 +71,7 @@ const status = (booking: MyBooking) => (booking.status === 'active' ? 'Сост�
         </div>
 
         <ConfirmDialog ref="dialog" title="Отменить запись?" confirm="Отменить запись" :loading="cancelling" @confirm="cancel">
-            <p v-if="target">{{ capitalize(fullDay(target.date)) }}, {{ target.time }}. {{ target.title }}. Место сразу станет доступно другим.</p>
+            <p v-if="target">{{ capitalize(fullDay(target.date)) }}, {{ target.time }}. {{ target.title }}. Место сразу освободится.</p>
         </ConfirmDialog>
     </SiteLayout>
 </template>

@@ -10,6 +10,7 @@ use App\Jobs\DeliverWebhook;
 use App\Models\Calendar;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookReceipt;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -75,8 +76,15 @@ final class WebhookController extends Controller
         /** @var WebhookDelivery $model */
         $model = $this->calendar($request)->deliveries()->findOrFail($delivery);
 
-        if ($model->status !== DeliveryStatus::Delivered) {
-            $model->update(['status' => DeliveryStatus::Pending, 'attempts' => 0, 'next_attempt_at' => now()]);
+        // Пока попытка идёт, ошибки у события нет. Второй запрос в это время отправил бы событие дважды.
+        $restarted = WebhookDelivery::query()
+            ->whereKey($model->id)
+            ->where(fn (Builder $query) => $query
+                ->where('status', DeliveryStatus::Failed)
+                ->orWhere(fn (Builder $query) => $query->where('status', DeliveryStatus::Pending)->whereNotNull('error')))
+            ->update(['status' => DeliveryStatus::Pending, 'attempts' => 0, 'next_attempt_at' => now(), 'error' => null, 'response_status' => null]);
+
+        if ($restarted === 1) {
             DeliverWebhook::dispatch($model->id);
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Schedule\Availability;
 use App\Support\Phone;
 use App\Support\Timezones;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ final class SettingsController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, Availability $availability): RedirectResponse
     {
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:60'],
@@ -41,13 +42,17 @@ final class SettingsController extends Controller
             'timezone' => ['required', 'timezone'],
         ]);
 
-        DB::transaction(function () use ($request, $data) {
-            /** @var User $user */
-            $user = $request->user();
+        /** @var User $user */
+        $user = $request->user();
+
+        DB::transaction(function () use ($user, $data) {
             $user->update(Arr::only($data, ['first_name', 'last_name']));
             $user->calendar?->update(Arr::only($data, ['business_name', 'timezone']));
         });
 
-        return back()->with('success', 'Настройки сохранены.');
+        // После смены пояса записи остаются на тот же момент и могут выпасть из расписания.
+        $notice = $user->calendar ? $availability->outsideNotice($user->calendar->refresh()) : '';
+
+        return back()->with('success', 'Настройки сохранены.'.$notice);
     }
 }

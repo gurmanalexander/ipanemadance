@@ -79,7 +79,7 @@ test('двое выбрали одно время: второй узнаёт о�
     await expect(first.getByTestId('booked')).toBeVisible();
 
     await enterCode(second);
-    await expect(second.getByRole('alert')).toContainText('Последнее место только что заняли');
+    await expect(second.getByRole('alert')).toContainText('Это время только что заняли');
     await expect(slot(second, '12:00')).toContainText('Мест нет');
 
     await slot(second, '13:00').click();
@@ -156,8 +156,13 @@ test('ошибки объясняются рядом с полем', async ({ pa
 
     await page.getByLabel('Телефон').fill(randomPhone());
     await page.getByRole('button', { name: 'Получить код' }).click();
-    await enterCode(page, '1234');
-    await expect(page.getByRole('alert')).toContainText('Неверный код');
+    // Две одинаковые ошибки подряд: поле каждый раз очищается и принимает новый код.
+    for (const wrong of ['1234', '4321']) {
+        await expect(page.getByLabel('Код из сообщения')).toBeFocused();
+        await page.keyboard.type(wrong);
+        await expect(page.getByRole('alert')).toContainText('Неверный код');
+        await expect(page.getByLabel('Код из сообщения')).toHaveValue('');
+    }
     await enterCode(page);
     await expect(page.getByRole('alert')).toContainText('ещё нет аккаунта');
 
@@ -202,6 +207,94 @@ test('страницы доступны и помещаются на экран 
     await login(page, test.info().project.name === 'mobile' ? '+79000000002' : '+79000000001');
 
     for (const path of ['/admin', '/admin/schedule', '/admin/webhook', '/admin/settings', '/my']) {
+        await page.goto(path);
+        await checkPage(page);
+    }
+});
+
+test('сервис работает по обычному HTTP: например, с телефона по адресу ноутбука', async ({ playwright, baseURL }) => {
+    // localhost браузер считает безопасным, а произвольный адрес без HTTPS — нет: там недоступны Web Crypto и буфер обмена.
+    const browser = await playwright.chromium.launch({ args: ['--host-resolver-rules=MAP demo.test 127.0.0.1'], executablePath: process.env.PW_CHROMIUM || undefined });
+    const page = await browser.newPage({ baseURL: baseURL?.replace('localhost', 'demo.test') });
+
+    await register(page);
+    await publish(page);
+    await page.getByRole('button', { name: 'Скопировать' }).click();
+    await expect(page.getByText('Скопировано')).toBeVisible();
+    await page.getByRole('button', { name: 'Выйти' }).click();
+    await expect(page.getByRole('link', { name: 'Создать календарь' })).toBeVisible();
+
+    await browser.close();
+});
+
+test('кнопка «Назад» возвращает на шаг, а не закрывает календарь @mobile', async ({ page }) => {
+    await page.goto('/');
+    await page.goto('/c/lebedev-demo');
+    await chooseDay(page);
+    await page.getByTestId('slots').locator('button:enabled').first().click();
+    await fillContacts(page, randomPhone());
+    await expect(page.getByLabel('Код из сообщения')).toBeFocused();
+
+    await page.goBack();
+    await expect(page.getByLabel('Имя')).toHaveValue('Мария');
+    await page.goBack();
+    await expect(page.getByTestId('slots')).toBeVisible();
+    await page.goForward();
+    await expect(page.getByLabel('Фамилия')).toHaveValue('Кузнецова');
+
+    // Кнопки на экране и в браузере ходят по одной истории.
+    await page.getByRole('button', { name: 'Другое время' }).click();
+    await expect(page.getByTestId('slots')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+});
+
+test('забытая в поле дата сохраняется, правки не теряются по кнопке «Назад»', async ({ page }) => {
+    await register(page);
+    await publish(page);
+    await page.getByRole('link', { name: 'Записи', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.getByRole('link', { name: 'Расписание' }).click();
+    await expect(page).toHaveURL(/schedule/);
+
+    await page.locator('[data-weekday="6"]').getByRole('switch').click({ force: true });
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await page.goBack();
+    await expect(page.locator('[data-weekday="6"]').getByRole('switch')).toBeChecked();
+    await expect(page).toHaveURL(/schedule/);
+
+    const date = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
+    await page.getByLabel('Нерабочая дата').fill(date);
+    await page.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(page.getByText('Расписание сохранено.')).toBeVisible();
+    await page.reload();
+    await expect(page.locator(`[data-closed="${date}"]`)).toBeVisible();
+});
+
+test('клиент из другого пояса видит своё время', async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: 'Asia/Vladivostok' });
+    const page = await context.newPage();
+    await page.goto('/c/lebedev-demo');
+    await expect(page.getByText('У вас на часах на 7 часов больше.')).toBeVisible();
+    await chooseDay(page);
+    await page.getByTestId('slots').getByRole('button', { name: '09:00' }).or(page.getByTestId('slots').locator('button:enabled')).first().click();
+    await expect(page.getByText(/, у вас \d\d:00/)).toBeVisible();
+});
+
+test('длинные имена не ломают страницу @mobile', async ({ page }) => {
+    const long = 'Ж'.repeat(60);
+    await register(page, 'Щ'.repeat(80));
+    await page.goto(await publish(page));
+    await chooseDay(page);
+    await slot(page, '10:00').click();
+    await page.getByLabel('Имя').fill(long);
+    await page.getByLabel('Фамилия').fill(long);
+    await checkPage(page);
+    await page.getByRole('button', { name: 'Записаться' }).click();
+    await expect(page.getByTestId('booked')).toBeVisible();
+    await checkPage(page);
+
+    for (const path of ['/my', '/admin', '/admin/webhook']) {
         await page.goto(path);
         await checkPage(page);
     }

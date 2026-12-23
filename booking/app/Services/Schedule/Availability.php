@@ -132,4 +132,11 @@ final class Availability
             ->filter(fn (Booking $booking) => $booking->starts_at < $slot->endsAt && $booking->ends_at > $slot->startsAt)
             ->count();
     }
+
+    public function outsideNotice(Calendar $calendar): string
+    {
+        $count = $this->outsideSchedule($calendar)->count();
+
+        return $count > 0 ? " Записей вне расписания: {$count}. Они не отменены, проверьте их." : '';
+    }
 }

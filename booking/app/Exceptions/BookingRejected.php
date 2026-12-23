@@ -14,7 +14,7 @@ final class BookingRejected extends RuntimeException
 
     public static function full(): self
     {
-        return new self('Последнее место только что заняли. Выберите другое время.');
+        return new self('Это время только что заняли. Выберите другое.');
     }
 
     public static function duplicate(): self
@@ -24,7 +24,7 @@ final class BookingRejected extends RuntimeException
 
     public static function limit(int $limit): self
     {
-        return new self("Можно держать не больше {$limit} предстоящих записей. Отмените одну из них, чтобы записаться снова.");
+        return new self("В этом календаре можно иметь не больше {$limit} предстоящих записей. Отмените одну в разделе «Мои записи», чтобы записаться снова.");
     }
 
     public static function alreadyStarted(): self

@@ -3,8 +3,9 @@ import { addDays, fullDay, isoWeekday, parseDate, plural, shortMonth } from '@/l
 import type { Day } from '@/lib/types';
 import { computed } from 'vue';
 
-const props = defineProps<{ days: Day[] }>();
+const props = defineProps<{ days: Day[]; mine: string[] }>();
 const selected = defineModel<string | null>({ required: true });
+const emit = defineEmits<{ choose: [event: MouseEvent] }>();
 
 const free = (day: Day) => day.slots.filter((slot) => slot.free > 0).length;
 
@@ -17,7 +18,9 @@ const cells = computed(() =>
         number: parseDate(day.date).getUTCDate(),
         month: index === 0 || day.date.endsWith('-01') ? shortMonth(day.date) : null,
         free: free(day),
-        label: `${fullDay(day.date)}, ${free(day) ? `${free(day)} ${plural(free(day), 'свободный час', 'свободных часа', 'свободных часов')}` : 'мест нет'}`,
+        // День со своей записью можно открыть, даже если мест больше нет.
+        mine: props.mine.includes(day.date),
+        label: `${fullDay(day.date)}, ${free(day) ? `${free(day)} ${plural(free(day), 'свободный час', 'свободных часа', 'свободных часов')}` : 'мест нет'}${props.mine.includes(day.date) ? ', вы записаны' : ''}`,
     })),
 );
 
@@ -40,19 +43,20 @@ const isTomorrow = (date: string) => today.value !== undefined && date === addDa
                 :class="
                     selected === cell.date
                         ? 'bg-accent text-white'
-                        : cell.free
+                        : cell.free || cell.mine
                           ? 'bg-accent-soft text-ink hover:ring-2 hover:ring-accent'
                           : 'font-normal text-field'
                 "
-                :disabled="!cell.free"
+                :disabled="!cell.free && !cell.mine"
                 :aria-pressed="selected === cell.date"
                 :aria-label="cell.label"
                 :title="cell.date === today ? 'Сегодня' : isTomorrow(cell.date) ? 'Завтра' : undefined"
                 :data-date="cell.date"
-                @click="selected = cell.date"
+                @click="((selected = cell.date), emit('choose', $event))"
             >
                 <span v-if="cell.month" class="text-[11px] leading-none">{{ cell.month }}</span>
                 <span class="leading-tight">{{ cell.number }}</span>
+                <i v-if="cell.mine" class="absolute bottom-1.5 size-1.5 rounded-full" :class="selected === cell.date ? 'bg-white' : 'bg-accent'" />
             </button>
         </div>
     </div>

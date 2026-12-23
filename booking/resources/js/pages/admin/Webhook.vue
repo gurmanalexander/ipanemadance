@@ -5,6 +5,7 @@ import PageLinks from '@/components/PageLinks.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { useCopy } from '@/lib/clipboard';
+import { focusFirstError, useLiveErrors } from '@/lib/forms';
 import { moment } from '@/lib/dates';
 import type { Paginated } from '@/lib/types';
 import { Head, router, useForm, usePoll } from '@inertiajs/vue3';
@@ -38,13 +39,16 @@ const modes = computed(() =>
 );
 
 const form = useForm({ mode: props.settings.mode, url: props.settings.url ?? '' });
-const save = () => form.put('/admin/webhook', { preserveScroll: true, onSuccess: () => form.defaults() });
+useLiveErrors(form, ['url']);
+const save = () => form.put('/admin/webhook', { preserveScroll: true, onSuccess: () => form.defaults(), onError: focusFirstError });
 
 const opened = ref<string | null>(null);
 const showSecret = ref(false);
 const { copied, copy } = useCopy();
 const rotate = () => confirm('Старый ключ сразу перестанет действовать. Обновить?') && router.post('/admin/webhook/secret', {}, { preserveScroll: true });
 const retry = (id: string) => router.post(`/admin/webhook/deliveries/${id}/retry`, {}, { preserveScroll: true });
+
+const badge = (delivery: Delivery) => (delivery.status === 'pending' && delivery.error ? { ...statuses.pending, label: 'Повторим позже' } : statuses[delivery.status]);
 
 const events = { 'booking.created': 'Новая запись', 'booking.cancelled': 'Отмена записи' };
 const statuses = {
@@ -58,13 +62,17 @@ const detail = (delivery: Delivery) => {
         return 'Подпись верна, событие принято';
     }
 
+    if (delivery.status === 'pending' && !delivery.error) {
+        return 'Отправляем…';
+    }
+
     const attempt = `попытка ${delivery.attempts} из ${props.max_attempts}`;
 
     if (delivery.status === 'pending' && delivery.error && delivery.next_attempt_at) {
         return `${delivery.error}, ${attempt}. Повторим ${moment(delivery.next_attempt_at)}`;
     }
 
-    return delivery.error ?? (delivery.response_status ? `Код ответа ${delivery.response_status}` : 'Отправляем');
+    return delivery.error ?? (delivery.response_status ? `Код ответа ${delivery.response_status}` : '');
 };
 
 // Обновляем журнал сами, пока есть недоставленные события.
@@ -127,7 +135,7 @@ watch(
         <ul v-else class="card mt-3 divide-y divide-line" data-testid="journal">
             <li v-for="delivery in deliveries.data" :key="delivery.id" class="p-4 sm:px-6">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span class="rounded-full px-2.5 py-0.5 text-sm font-medium" :class="statuses[delivery.status].class">{{ statuses[delivery.status].label }}</span>
+                    <span class="rounded-full px-2.5 py-0.5 text-sm font-medium" :class="badge(delivery).class">{{ badge(delivery).label }}</span>
                     <span class="font-medium">{{ events[delivery.event] }}</span>
                     <span class="text-muted">{{ delivery.payload.data.client.first_name }} {{ delivery.payload.data.client.last_name }}</span>
                     <time class="ml-auto text-sm text-muted" :datetime="delivery.created_at">{{ moment(delivery.created_at) }}</time>

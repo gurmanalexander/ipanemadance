@@ -14,7 +14,8 @@ return [
     'otp' => [
         // test — всегда 0000, ничего не отправляется;
         // log  — случайный код пишется в лог (отладка);
-        // http — случайный код уходит в SMS-шлюз.
+        // smsru — случайный код уходит через SMS.RU;
+        // http — случайный код уходит в свой шлюз.
         'driver' => env('OTP_DRIVER', 'test'),
 
         // В продакшне тестовый код открывает любой аккаунт, поэтому нужен второй явный флаг.
@@ -26,11 +27,27 @@ return [
         'max_sends_per_day' => (int) env('OTP_MAX_SENDS_PER_DAY', 50),
         'max_sends_per_ip_10_minutes' => (int) env('OTP_MAX_SENDS_PER_IP', 60),
 
+        'max_sends_total_per_day' => (int) env('OTP_MAX_SENDS_TOTAL_PER_DAY', 5000),
+
+        'smsru' => [
+            'api_id' => env('SMSRU_API_ID'),
+            'from' => env('SMSRU_FROM'),
+        ],
+
         'http' => [
             'url' => env('SMS_GATEWAY_URL'),
             'token' => env('SMS_GATEWAY_TOKEN'),
         ],
     ],
+
+    // Кто отвечает за персональные данные. Показывается на странице /privacy.
+    'operator' => [
+        'name' => env('OPERATOR_NAME'),
+        'contact' => env('OPERATOR_CONTACT'),
+    ],
+
+    // Журнал содержит имена и телефоны, поэтому хранится не дольше нужного.
+    'journal_days' => 90,
 
     'webhooks' => [
         'timeout_seconds' => 10,

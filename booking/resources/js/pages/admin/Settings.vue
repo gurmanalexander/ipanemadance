@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue';
+import DeleteAccount from '@/components/DeleteAccount.vue';
 import FormField from '@/components/FormField.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
@@ -38,6 +39,9 @@ const save = () => form.put('/admin/settings', { preserveScroll: true, onSuccess
                 </p>
                 <AppButton type="submit" :loading="form.processing" :disabled="!form.isDirty">Сохранить</AppButton>
             </form>
+            <div class="mt-8">
+                <DeleteAccount>Мы сотрём календарь, расписание и все записи. Ссылка перестанет работать. Восстановить аккаунт не получится.</DeleteAccount>
+            </div>
         </div>
     </SiteLayout>
 </template>

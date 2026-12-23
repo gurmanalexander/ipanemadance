@@ -6,7 +6,9 @@ use App\Enums\DeliveryStatus;
 use App\Enums\WebhookEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['id', 'calendar_id', 'booking_id', 'event', 'payload', 'url', 'status', 'attempts', 'next_attempt_at', 'response_status', 'error', 'delivered_at'])]
 class WebhookDelivery extends Model
 {
-    use HasUuids;
+    use HasUuids, MassPrunable;
 
     protected function casts(): array
     {
@@ -43,6 +45,14 @@ class WebhookDelivery extends Model
             'delivered_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
         ];
+    }
+
+    /** @return Builder<static> */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->where('status', '!=', DeliveryStatus::Pending)
+            ->where('created_at', '<', now()->subDays((int) config('booking.journal_days')));
     }
 
     /** @return BelongsTo<Calendar, $this> */

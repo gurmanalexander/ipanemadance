@@ -3,6 +3,8 @@
 namespace App\Services\Otp;
 
 use App\Models\OtpCode;
+use App\Services\Sms\SmsSender;
+use App\Services\Sms\TestSmsSender;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -14,12 +16,11 @@ final readonly class OtpService
 {
     public const string TEST_CODE = '0000';
 
-    /** Без отправителя сервис работает в тестовом режиме. */
-    public function __construct(private ?CodeSender $sender) {}
+    public function __construct(private SmsSender $sms) {}
 
     public function isTestMode(): bool
     {
-        return $this->sender === null;
+        return $this->sms instanceof TestSmsSender;
     }
 
     public function codeLength(): int
@@ -44,7 +45,7 @@ final readonly class OtpService
         ]], ['phone'], ['code_hash', 'attempts', 'expires_at', 'created_at']);
 
         try {
-            $this->sender?->send($phone, $code);
+            $this->sms->send($phone, "Код для входа: {$code}. Никому его не сообщайте.");
         } catch (Throwable $e) {
             Log::error('Не удалось отправить код', ['error' => $e->getMessage()]);
 
@@ -94,6 +95,13 @@ final readonly class OtpService
 
                 throw ValidationException::withMessages(['phone' => "Слишком много запросов кода. Попробуйте через {$minutes} мин."]);
             }
+        }
+
+        // Общий потолок бережёт деньги на счёте, если коды начнут запрашивать тысячами с разных адресов.
+        if (RateLimiter::hit('otp:total', 86_400) > (int) config('booking.otp.max_sends_total_per_day')) {
+            Log::critical('Исчерпан дневной лимит SMS: вход и запись новых клиентов остановлены');
+
+            throw ValidationException::withMessages(['phone' => 'Сейчас не получается отправить код. Попробуйте позже.']);
         }
     }
 }

@@ -73,6 +73,23 @@ class WebhookTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_client_gets_an_sms_when_the_administrator_cancels(): void
+    {
+        config(['booking.otp.driver' => 'http', 'booking.otp.http.url' => 'https://sms.example/send', 'booking.otp.http.token' => 'token']);
+        Http::fake();
+        $calendar = $this->calendar();
+        $byAdmin = Booking::factory()->for($calendar)->create(['starts_at' => self::SLOT]);
+        $byClient = Booking::factory()->for($calendar)->create(['starts_at' => self::SLOT]);
+
+        $this->actingAs($calendar->user)->delete("/admin/bookings/{$byAdmin->id}")->assertSessionHas('success', 'Запись отменена. Клиенту отправляем SMS.');
+        $this->actingAs($byClient->client)->delete("/my/bookings/{$byClient->id}");
+
+        $sms = Http::recorded(fn (Request $request) => $request->url() === 'https://sms.example/send');
+        $this->assertCount(1, $sms);
+        $this->assertSame($byAdmin->phone, $sms->first()[0]['phone']);
+        $this->assertStringContainsString($calendar->publicUrl(), $sms->first()[0]['text']);
+    }
+
     public function test_repeated_cancellation_sends_one_event(): void
     {
         Http::fake();

@@ -2,9 +2,12 @@
 
 use App\Enums\DeliveryStatus;
 use App\Jobs\DeliverWebhook;
+use App\Jobs\QueueHeartbeat;
 use App\Models\OtpCode;
 use App\Models\User;
 use App\Models\WebhookDelivery;
+use App\Models\WebhookReceipt;
+use App\Services\Health;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
@@ -40,4 +43,10 @@ Artisan::command('demo:seed', function () {
 })->purpose('Добавить демо-данные в пустую базу');
 
 Schedule::command('webhooks:retry')->everyMinute()->withoutOverlapping();
-Schedule::command('model:prune', ['--model' => [OtpCode::class]])->daily();
+Schedule::command('model:prune', ['--model' => [OtpCode::class, WebhookDelivery::class, WebhookReceipt::class]])->daily();
+Schedule::command('queue:prune-failed', ['--hours' => 720])->daily();
+
+Schedule::call(function (Health $health) {
+    $health->beat('scheduler');
+    QueueHeartbeat::dispatch();
+})->everyMinute()->name('heartbeat');

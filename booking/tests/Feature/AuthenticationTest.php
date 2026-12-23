@@ -4,8 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Calendar;
 use App\Models\User;
-use App\Services\Otp\CodeSender;
-use App\Services\Otp\OtpService;
+use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -182,16 +181,16 @@ class AuthenticationTest extends TestCase
 
     public function test_real_mode_sends_a_random_code_and_rejects_the_test_one(): void
     {
-        $sender = new class implements CodeSender
+        $sender = new class implements SmsSender
         {
             public string $code = '';
 
-            public function send(string $phone, string $code): void
+            public function send(string $phone, string $text): void
             {
-                $this->code = $code;
+                $this->code = (string) preg_replace('/\D/', '', $text);
             }
         };
-        $this->app->instance(OtpService::class, new OtpService($sender));
+        $this->app->instance(SmsSender::class, $sender);
         $user = User::factory()->create();
 
         $this->post('/login/code', ['phone' => $user->phone]);
@@ -204,7 +203,7 @@ class AuthenticationTest extends TestCase
     public function test_sms_gateway_receives_the_code_and_its_failure_is_explained(): void
     {
         config(['booking.otp.driver' => 'http', 'booking.otp.http.url' => 'https://sms.example/send', 'booking.otp.http.token' => 'token']);
-        $this->app->forgetInstance(OtpService::class);
+        $this->app->forgetInstance(SmsSender::class);
         Http::fake(['*' => Http::sequence()->push(['ok' => true])->push(status: 500)->pushFailedConnection()]);
 
         $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasNoErrors();
@@ -218,13 +217,37 @@ class AuthenticationTest extends TestCase
         }
     }
 
+    public function test_sms_ru_errors_are_noticed_although_the_status_is_200(): void
+    {
+        config(['booking.otp.driver' => 'smsru', 'booking.otp.smsru.api_id' => 'key']);
+        Http::fake(['https://sms.ru/sms/send' => Http::sequence()
+            ->push(['status' => 'OK', 'status_code' => 100, 'sms' => ['79000000001' => ['status' => 'OK', 'status_code' => 100, 'sms_id' => '1']]])
+            ->push(['status' => 'OK', 'status_code' => 100, 'sms' => ['79000000001' => ['status' => 'ERROR', 'status_code' => 207, 'status_text' => 'Нет маршрута']]])
+            ->push(['status' => 'ERROR', 'status_code' => 201, 'status_text' => 'Не хватает средств'])]);
+
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request) => $request['to'] === '79000000001' && $request['api_id'] === 'key' && preg_match('/\b\d{6}\b/', $request['msg']) === 1);
+
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasErrors('phone');
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasErrors('phone');
+    }
+
+    public function test_daily_limit_protects_the_sms_budget(): void
+    {
+        config(['booking.otp.max_sends_total_per_day' => 1]);
+
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasNoErrors();
+        $this->post('/login/code', ['phone' => '+79000000002'])->assertSessionHasErrors('phone');
+        $this->assertDatabaseCount('otp_codes', 1);
+    }
+
     public function test_test_code_cannot_be_enabled_in_production_by_accident(): void
     {
         $this->app->detectEnvironment(fn () => 'production');
-        $this->app->forgetInstance(OtpService::class);
+        $this->app->forgetInstance(SmsSender::class);
 
         $this->expectException(RuntimeException::class);
-        $this->app->make(OtpService::class);
+        $this->app->make(SmsSender::class);
     }
 
     #[DataProvider('protectedPages')]

@@ -31,4 +31,9 @@ final class BookingRejected extends RuntimeException
     {
         return new self('Запись уже началась или прошла, отменить её нельзя.');
     }
+
+    public static function calendarHasBookings(): self
+    {
+        return new self('К вам ещё записаны клиенты. Отмените предстоящие записи, чтобы люди об этом узнали, и повторите.');
+    }
 }

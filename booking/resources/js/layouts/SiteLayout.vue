@@ -60,6 +60,8 @@ const isCurrent = (href: string) => page.url.split('?')[0] === href;
             <slot />
         </main>
 
+        <footer class="mx-auto w-full max-w-5xl px-4 pb-6 text-sm text-muted sm:px-6"><Link href="/privacy" class="py-1 hover:text-ink">Как мы обращаемся с данными</Link></footer>
+
         <AppNotice />
     </div>
 </template>

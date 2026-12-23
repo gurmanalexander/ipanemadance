@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import DeleteAccount from '@/components/DeleteAccount.vue';
 import PageLinks from '@/components/PageLinks.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { capitalize, fullDay } from '@/lib/dates';
@@ -85,6 +86,10 @@ const status = (booking: MyBooking) => (booking.status === 'active' ? 'Сост�
                 </ul>
                 <PageLinks :current="history.current_page" :last="history.last_page" />
             </template>
+
+            <div class="mt-12 border-t border-line pt-4">
+                <DeleteAccount>Мы сотрём ваши данные и историю записей{{ upcoming.length ? ', а предстоящие записи отменим' : '' }}. Восстановить аккаунт не получится.</DeleteAccount>
+            </div>
         </div>
 
         <ConfirmDialog ref="dialog" title="Отменить запись?" confirm="Отменить запись" :loading="cancelling" @confirm="cancel">

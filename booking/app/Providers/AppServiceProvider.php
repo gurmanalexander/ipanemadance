@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
-use App\Services\Otp\HttpCodeSender;
-use App\Services\Otp\LogCodeSender;
-use App\Services\Otp\OtpService;
+use App\Services\Sms\HttpSmsSender;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsRuSender;
+use App\Services\Sms\SmsSender;
+use App\Services\Sms\TestSmsSender;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -20,19 +22,20 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(OtpService::class, function () {
+        $this->app->singleton(SmsSender::class, function () {
             $driver = config('booking.otp.driver');
 
             if ($driver === 'test' && $this->app->isProduction() && ! config('booking.otp.allow_test_in_production')) {
-                throw new RuntimeException('OTP_DRIVER=test открывает любой аккаунт кодом 0000. Настройте SMS-шлюз (OTP_DRIVER=http) или, если это демо-стенд, задайте OTP_ALLOW_TEST_IN_PRODUCTION=true.');
+                throw new RuntimeException('OTP_DRIVER=test открывает любой аккаунт кодом 0000. Настройте отправку SMS (OTP_DRIVER=smsru или http) или, если это демо-стенд, задайте OTP_ALLOW_TEST_IN_PRODUCTION=true.');
             }
 
-            return new OtpService(match ($driver) {
-                'test' => null,
-                'log' => new LogCodeSender,
-                'http' => new HttpCodeSender((string) config('booking.otp.http.url'), (string) config('booking.otp.http.token')),
+            return match ($driver) {
+                'test' => new TestSmsSender,
+                'log' => new LogSmsSender,
+                'smsru' => new SmsRuSender((string) config('booking.otp.smsru.api_id'), config('booking.otp.smsru.from')),
+                'http' => new HttpSmsSender((string) config('booking.otp.http.url'), (string) config('booking.otp.http.token')),
                 default => throw new InvalidArgumentException("Неизвестный OTP_DRIVER: {$driver}"),
-            });
+            };
         });
     }
 

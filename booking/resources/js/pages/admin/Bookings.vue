@@ -31,6 +31,7 @@ interface SlotGroup {
 const props = defineProps<{
     tab: 'upcoming' | 'past' | 'cancelled';
     link: string;
+    notifies_clients: boolean;
     timezone_label: string;
     slots: SlotGroup[];
     pages: { current: number; last: number };
@@ -131,8 +132,11 @@ const cancel = () =>
         <p v-if="slots.length" class="mt-4 text-sm text-muted">Время: {{ timezone_label }}</p>
 
         <ConfirmDialog ref="dialog" title="Отменить запись клиента?" confirm="Отменить запись" :loading="cancelling" @confirm="cancel">
-            <p v-if="target">{{ target.booking.name }}, {{ dayMonth(target.slot.date) }} в {{ target.slot.time }}. Клиент увидит отмену в своём кабинете, но сообщение ему не придёт. Лучше позвоните:
-                <a :href="`tel:${target.booking.phone}`" class="link whitespace-nowrap">{{ target.booking.phone_label }}</a>
+            <p v-if="target">{{ target.booking.name }}, {{ dayMonth(target.slot.date) }} в {{ target.slot.time }}. <template v-if="notifies_clients">Клиенту придёт SMS об отмене.</template>
+                <template v-else>
+                    Клиент увидит отмену в своём кабинете, но сообщение ему не придёт. Лучше позвоните:
+                    <a :href="`tel:${target.booking.phone}`" class="link whitespace-nowrap">{{ target.booking.phone_label }}</a>
+                </template>
             </p>
         </ConfirmDialog>
     </SiteLayout>

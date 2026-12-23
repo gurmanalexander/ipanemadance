@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Calendar;
 use App\Services\Schedule\Availability;
+use App\Services\Sms\SmsSender;
+use App\Services\Sms\TestSmsSender;
 use App\Support\Phone;
 use App\Support\Timezones;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +26,7 @@ final class BookingController extends Controller
 {
     private const array TABS = ['upcoming', 'past', 'cancelled'];
 
-    public function __construct(private readonly Availability $availability) {}
+    public function __construct(private readonly Availability $availability, private readonly SmsSender $sms) {}
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -48,6 +50,7 @@ final class BookingController extends Controller
         return Inertia::render('admin/Bookings', [
             'tab' => $tab,
             'link' => $calendar->publicUrl(),
+            'notifies_clients' => $this->notifiesClients(),
             'timezone_label' => Timezones::label($calendar->timezone),
             'slots' => $this->groupBySlot($calendar, $page->getCollection()),
             'pages' => ['current' => $page->currentPage(), 'last' => $page->lastPage()],
@@ -64,7 +67,13 @@ final class BookingController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Запись отменена. Предупредите клиента: сервис пока не отправляет уведомлений.');
+        return back()->with('success', $this->notifiesClients() ? 'Запись отменена. Клиенту отправляем SMS.' : 'Запись отменена. Предупредите клиента.');
+    }
+
+    /** В тестовом режиме SMS не уходят, и клиента должен предупредить сам администратор. */
+    private function notifiesClients(): bool
+    {
+        return ! $this->sms instanceof TestSmsSender;
     }
 
     /**

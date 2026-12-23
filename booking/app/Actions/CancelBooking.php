@@ -6,14 +6,17 @@ use App\Enums\BookingStatus;
 use App\Enums\CancelledBy;
 use App\Enums\WebhookEvent;
 use App\Exceptions\BookingRejected;
+use App\Jobs\NotifyClientOfCancellation;
 use App\Models\Booking;
 use App\Models\Calendar;
+use App\Services\Sms\SmsSender;
+use App\Services\Sms\TestSmsSender;
 use App\Services\Webhooks\WebhookOutbox;
 use Illuminate\Support\Facades\DB;
 
 final readonly class CancelBooking
 {
-    public function __construct(private WebhookOutbox $outbox) {}
+    public function __construct(private WebhookOutbox $outbox, private SmsSender $sms) {}
 
     /**
      * Повторная отмена ничего не меняет и не отправляет второе событие.
@@ -42,6 +45,11 @@ final readonly class CancelBooking
             ]);
 
             $this->outbox->record($calendar, $booking, WebhookEvent::BookingCancelled);
+
+            // Свою отмену клиент видит сам, а об отмене администратором его нужно предупредить.
+            if ($by === CancelledBy::Administrator && ! $this->sms instanceof TestSmsSender) {
+                dispatch(NotifyClientOfCancellation::about($calendar, $booking))->afterCommit();
+            }
         });
     }
 }

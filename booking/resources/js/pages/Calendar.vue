@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import CodeStep from '@/components/CodeStep.vue';
 import DayGrid from '@/components/DayGrid.vue';
 import PhoneField from '@/components/PhoneField.vue';
+import PrivacyNote from '@/components/PrivacyNote.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { capitalize, clientOffset, clientTime, dayMonth, fullDay, offsetLabel, plural } from '@/lib/dates';
@@ -238,6 +239,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                             </template>
                             <PhoneField v-if="!user" v-model="form.phone" :error="form.errors.phone" hint="Пришлём код, чтобы подтвердить запись" />
                             <AppButton type="submit" class="w-full" :loading="form.processing">{{ user ? 'Записаться' : 'Получить код' }}</AppButton>
+                            <PrivacyNote v-if="!user" />
                             <p class="text-sm text-muted">Имя и телефон увидит только владелец календаря. Продолжая, вы соглашаетесь на их обработку для этой записи.</p>
                         </form>
 

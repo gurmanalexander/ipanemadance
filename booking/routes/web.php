@@ -1,13 +1,16 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\WebhookSinkController;
 use App\Http\Middleware\EnsureAdministrator;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'Home')->name('home');
 
@@ -26,7 +29,14 @@ Route::get('/c/{calendar:slug}', [CalendarController::class, 'show'])->name('cal
 Route::post('/c/{calendar:slug}/code', [BookingController::class, 'sendCode'])->middleware('throttle:forms')->name('booking.code');
 Route::post('/c/{calendar:slug}/bookings', [BookingController::class, 'store'])->middleware('throttle:forms')->name('booking.store');
 
+Route::get('/privacy', fn () => Inertia::render('Privacy', [
+    'operator' => config('booking.operator'),
+    'journal_days' => config('booking.journal_days'),
+]))->name('privacy');
+Route::get('/health', HealthController::class)->withoutMiddleware('web')->name('health');
+
 Route::middleware('auth')->group(function () {
+    Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
     Route::get('/my', [BookingController::class, 'index'])->name('my.bookings');
     Route::delete('/my/bookings/{booking}', [BookingController::class, 'destroy'])->name('my.bookings.destroy');
 

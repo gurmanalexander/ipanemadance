@@ -316,3 +316,16 @@ test('вход с новым номером превращается в реги
     await page.getByRole('button', { name: 'Создать календарь' }).click();
     await expect(page.getByRole('heading', { name: 'Когда вы принимаете клиентов?' })).toBeVisible();
 });
+
+test('аккаунт можно удалить из настроек', async ({ page }) => {
+    await page.goto('/privacy');
+    await checkPage(page);
+    await register(page);
+    await page.getByRole('button', { name: 'Сохранить и получить ссылку' }).click();
+    await page.getByRole('link', { name: 'Настройки' }).click();
+    await page.getByRole('button', { name: 'Удалить аккаунт' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Удалить' }).click();
+    await expect(page.getByText('Аккаунт и данные удалены.')).toBeVisible();
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/login/);
+});

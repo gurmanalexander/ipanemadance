@@ -215,7 +215,7 @@ test('страницы доступны и помещаются на экран 
 test('сервис работает по обычному HTTP: например, с телефона по адресу ноутбука', async ({ playwright, baseURL }) => {
     // localhost браузер считает безопасным, а произвольный адрес без HTTPS — нет: там недоступны Web Crypto и буфер обмена.
     const browser = await playwright.chromium.launch({ args: ['--host-resolver-rules=MAP demo.test 127.0.0.1'], executablePath: process.env.PW_CHROMIUM || undefined });
-    const page = await browser.newPage({ baseURL: baseURL?.replace('localhost', 'demo.test') });
+    const page = await browser.newPage({ baseURL: baseURL?.replace('127.0.0.1', 'demo.test') });
 
     await register(page);
     await publish(page);

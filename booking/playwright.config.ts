@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 8100;
-const url = `http://localhost:${port}`;
+const url = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
     testDir: 'e2e',
@@ -26,7 +26,7 @@ export default defineConfig({
     // Отдельная база: тесты не трогают данные разработчика. Сервер PHP запускаем напрямую:
     // artisan serve оставляет дочерние процессы после остановки.
     webServer: {
-        command: `php artisan migrate:fresh --seed --force && (php artisan queue:work --sleep=0.3 & cd public && exec php -S localhost:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php)`,
+        command: `php artisan migrate:fresh --seed --force && (php artisan queue:work --sleep=0.3 & cd public && exec php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php)`,
         url: `${url}/up`,
         reuseExistingServer: false,
         env: { DB_DATABASE: 'booking_e2e', APP_URL: url, PHP_CLI_SERVER_WORKERS: '8', OTP_DRIVER: 'test', OTP_MAX_SENDS_PER_IP: '1000', WEBHOOK_SINK_ENABLED: 'true' },

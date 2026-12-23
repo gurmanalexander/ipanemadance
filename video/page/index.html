@@ -25,6 +25,8 @@
         a { color: #0b7a58; text-underline-offset: 4px }
         a:focus-visible, video:focus-visible { outline: 3px solid #0b7a58; outline-offset: 3px }
         section { margin-top: 48px; scroll-margin-top: 24px }
+        /* Последнему разделу не хватает высоты, чтобы по прямой ссылке встать к верху экрана. */
+        #cases:target { min-height: 100vh }
         h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.25 }
         video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; border: 1px solid #d5d8df; border-radius: 16px; background: #16181d }
         @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

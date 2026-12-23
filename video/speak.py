@@ -3,7 +3,7 @@
 Голос выбирают переменные окружения:
   ELEVENLABS_VOICE_ID   голос из ElevenLabs, например клонированный голос автора
   ELEVENLABS_API_KEY    ключ. Берётся только из окружения, в файлы его не записывать
-  ELEVENLABS_MODEL      модель, по умолчанию eleven_multilingual_v2
+  ELEVENLABS_MODEL      модель, по умолчанию eleven_v4
 Без ELEVENLABS_VOICE_ID говорит бесплатный RHVoice, голос Elena (apt install rhvoice rhvoice-russian).
 
 Реплики складываются в кеш: при повторном запуске платными остаются только изменённые фразы.
@@ -12,7 +12,7 @@ import hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.request
 
 name, work = sys.argv[1], pathlib.Path(sys.argv[2])
 voice = os.environ.get('ELEVENLABS_VOICE_ID')
-model = os.environ.get('ELEVENLABS_MODEL', 'eleven_multilingual_v2')
+model = os.environ.get('ELEVENLABS_MODEL', 'eleven_v4')
 settings = {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.0, 'use_speaker_boost': True}
 items = json.loads((pathlib.Path(__file__).parent / 'narration' / f'{name}.json').read_text())
 out, cache = work / 'audio', work.parent / 'voice-cache'

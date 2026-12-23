@@ -27,7 +27,7 @@ final class ScheduleController extends Controller
             'timezone_label' => Timezones::label($calendar->timezone),
             'intervals' => $calendar->intervals->map(fn (ScheduleInterval $interval) => $interval->toForm()),
             'closed_dates' => $calendar->closedDates->pluck('date')->filter(fn (string $date) => $date >= $calendar->today()->toDateString())->values(),
-            'outside_count' => $availability->outsideSchedule($calendar)->count(),
+            'outside_count' => $availability->conflicts($calendar)['outside'],
             'just_published' => (bool) $request->session()->get('just_published'),
         ]);
     }
@@ -42,6 +42,6 @@ final class ScheduleController extends Controller
 
         return back()->with($isFirstTime
             ? ['just_published' => true]
-            : ['success' => 'Расписание сохранено.'.$availability->outsideNotice($calendar->refresh())]);
+            : ['success' => 'Расписание сохранено.'.$availability->conflictsNotice($calendar->refresh())]);
     }
 }

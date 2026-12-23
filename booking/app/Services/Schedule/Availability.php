@@ -2,10 +2,8 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\Booking;
 use App\Models\Calendar;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 
 /**
  * Слоты не хранятся, а вычисляются из недельного расписания: его правка сразу видна клиентам.
@@ -25,9 +23,7 @@ final class Availability
         $today = $calendar->today();
         $horizon = (int) config('booking.horizon_days');
 
-        $bookings = $calendar->bookings()->active()
-            ->overlapping($now, $today->addDays($horizon + 1)->utc())
-            ->get(['starts_at', 'ends_at']);
+        $busy = $this->busyTimes($calendar, $now, $today->addDays($horizon + 1)->utc());
 
         $days = [];
 
@@ -44,7 +40,7 @@ final class Availability
                     'end_time' => $slot->endsAt->setTimezone($calendar->timezone)->format('H:i'),
                     'format' => $slot->format->value,
                     'capacity' => $slot->capacity,
-                    'free' => max(0, $slot->capacity - $this->countOverlapping($bookings, $slot)),
+                    'free' => max(0, $slot->capacity - $this->countOverlapping($busy, $slot)),
                 ], $slots)),
             ];
         }
@@ -79,15 +75,32 @@ final class Availability
     }
 
     /**
-     * Предстоящие записи, для которых в текущем расписании больше нет времени.
+     * Чего не хватает предстоящим записям в текущем расписании.
      *
-     * @return Collection<int, Booking>
+     * @return array{outside: int, crowded: int} записей без времени и времён, где записано больше, чем мест
      */
-    public function outsideSchedule(Calendar $calendar): Collection
+    public function conflicts(Calendar $calendar): array
     {
-        return $calendar->bookings()->active()->where('starts_at', '>', now())->orderBy('starts_at')->get()
-            ->reject(fn (Booking $booking) => $this->slotAt($calendar, $booking->starts_at) !== null)
-            ->values();
+        $result = ['outside' => 0, 'crowded' => 0];
+
+        // Расписание проверяем один раз на каждое время, а не на каждую запись.
+        $times = $calendar->bookings()->active()->where('starts_at', '>', now())
+            ->selectRaw('starts_at, count(*) as total')
+            ->groupBy('starts_at')
+            ->get();
+
+        foreach ($times as $row) {
+            $slot = $this->slotAt($calendar, $row->starts_at);
+            $total = (int) $row->getAttribute('total');
+
+            if ($slot === null) {
+                $result['outside'] += $total;
+            } elseif ($total > $slot->capacity) {
+                $result['crowded']++;
+            }
+        }
+
+        return $result;
     }
 
     /** @return list<Slot> */
@@ -121,22 +134,44 @@ final class Availability
     }
 
     /**
+     * Сколько человек занимает каждый отрезок времени. Считает база: перебирать модели записей
+     * для каждого слота у популярного администратора пришлось бы секундами.
+     *
+     * @return list<array{int, int, int}> начало, конец, число записей
+     */
+    private function busyTimes(Calendar $calendar, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return array_values($calendar->bookings()->active()->overlapping($from, $to)->toBase()
+            ->selectRaw('extract(epoch from starts_at)::bigint as starts, extract(epoch from ends_at)::bigint as ends, count(*) as total')
+            ->groupBy('starts_at', 'ends_at')
+            ->get()
+            ->map(fn (object $row) => [(int) $row->starts, (int) $row->ends, (int) $row->total])
+            ->all());
+    }
+
+    /**
      * Считаем по пересечению, а не по равенству начала: после сдвига сетки старая запись 10:00–11:00
      * по-прежнему занимает время нового слота 10:30–11:30.
      *
-     * @param  Collection<int, Booking>  $bookings
+     * @param  list<array{int, int, int}>  $busy
      */
-    private function countOverlapping(Collection $bookings, Slot $slot): int
+    private function countOverlapping(array $busy, Slot $slot): int
     {
-        return $bookings
-            ->filter(fn (Booking $booking) => $booking->starts_at < $slot->endsAt && $booking->ends_at > $slot->startsAt)
-            ->count();
+        [$start, $end] = [$slot->startsAt->getTimestamp(), $slot->endsAt->getTimestamp()];
+        $count = 0;
+
+        foreach ($busy as [$starts, $ends, $total]) {
+            $count += $starts < $end && $ends > $start ? $total : 0;
+        }
+
+        return $count;
     }
 
-    public function outsideNotice(Calendar $calendar): string
+    public function conflictsNotice(Calendar $calendar): string
     {
-        $count = $this->outsideSchedule($calendar)->count();
+        ['outside' => $outside, 'crowded' => $crowded] = $this->conflicts($calendar);
 
-        return $count > 0 ? " Записей вне расписания: {$count}. Они не отменены, проверьте их." : '';
+        return ($outside > 0 ? " Записей вне расписания: {$outside}. Они не отменены, проверьте их." : '')
+            .($crowded > 0 ? " Записано больше людей, чем мест: {$crowded}. Проверьте список записей." : '');
     }
 }

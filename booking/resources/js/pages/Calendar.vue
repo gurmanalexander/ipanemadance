@@ -4,11 +4,11 @@ import AppIcon from '@/components/AppIcon.vue';
 import CodeStep from '@/components/CodeStep.vue';
 import DayGrid from '@/components/DayGrid.vue';
 import PhoneField from '@/components/PhoneField.vue';
-import PrivacyNote from '@/components/PrivacyNote.vue';
 import TextField from '@/components/TextField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { capitalize, clientOffset, clientTime, dayMonth, fullDay, offsetLabel, plural } from '@/lib/dates';
 import { focusFirstError, useLiveErrors } from '@/lib/forms';
+import { wasRestored } from '@/lib/history';
 import { useSteps } from '@/lib/steps';
 import type { Day, MyBooking, Shared, Slot } from '@/lib/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -18,6 +18,8 @@ const props = defineProps<{
     calendar: { slug: string; title: string; timezone: string; timezone_label: string };
     days: Day[];
     mine: { starts_at: string; date: string; time: string }[];
+    elsewhere: { starts_at: string; ends_at: string; title: string }[];
+    verified_phone: string | null;
     booked: MyBooking | null;
 }>();
 
@@ -36,9 +38,11 @@ const form = useForm({
     starts_at: '',
     first_name: user.value?.first_name ?? '',
     last_name: user.value?.last_name ?? '',
-    phone: '',
+    phone: props.verified_phone ?? '',
     code: '',
 });
+/** Номер подтверждён при входе в этой же вкладке: второй код не нужен. */
+const knownPhone = ref(props.verified_phone);
 const picked = ref<Slot | null>(null);
 const editsName = ref(false);
 useLiveErrors(form, ['first_name', 'last_name', 'phone']);
@@ -65,6 +69,13 @@ const slotNote = (slot: Slot) => {
 
     return slot.format === 'group' ? `Группа, ${slot.free} ${plural(slot.free, 'место', 'места', 'мест')}` : 'Индивидуально';
 };
+
+/** Запись к другому администратору на это же время. Не запрещаем, но напоминаем. */
+const clash = computed(() => {
+    const start = Date.parse(picked.value?.starts_at ?? '');
+
+    return props.elsewhere.find((booking) => Date.parse(booking.starts_at) < start + 3_600_000 && Date.parse(booking.ends_at) > start);
+});
 
 const isAvailable = (slot: Slot) => slot.free > 0 && !isMine(slot);
 
@@ -106,7 +117,7 @@ const url = computed(() => `/c/${props.calendar.slug}`);
 const sendCode = () => form.post(`${url.value}/code`, { preserveScroll: true, preserveState: true, onSuccess: () => forward('code'), onError: focusFirstError });
 
 const book = () =>
-    form.post(`${url.value}/bookings`, {
+    form.transform((data) => ({ ...data, account: user.value?.phone })).post(`${url.value}/bookings`, {
         preserveScroll: true,
         preserveState: 'errors',
         onError: (errors) => {
@@ -117,6 +128,10 @@ const book = () =>
                 slotError.value = error;
                 form.code = '';
                 back('time');
+            } else if (errors.code && step.value === 'details') {
+                // Подтверждение номера устарело: идём обычным путём.
+                knownPhone.value = null;
+                sendCode();
             } else if (errors.phone || errors.first_name || errors.last_name) {
                 editsName.value = true;
                 back('details');
@@ -125,7 +140,7 @@ const book = () =>
         },
     });
 
-const submitDetails = () => (user.value ? book() : sendCode());
+const submitDetails = () => (user.value || knownPhone.value ? book() : sendCode());
 
 const switchAccount = () => router.post('/logout', { stay: true }, { preserveState: true, onSuccess: () => {
         editsName.value = false;
@@ -135,7 +150,8 @@ const switchAccount = () => router.post('/logout', { stay: true }, { preserveSta
 watch(
     () => props.days,
     () => {
-        if (!slots.value.some((slot) => slot.free > 0) && step.value === 'time' && !slotError.value) {
+        // После отказа остаёмся на выбранном дне, если на нём ещё есть что показать.
+        if (!slots.value.some((slot) => slot.free > 0) && step.value === 'time' && (!slotError.value || !slots.value.length)) {
             date.value = firstFree();
         }
     },
@@ -144,7 +160,20 @@ watch(
 /** Пока вкладка была открыта, места могли занять. */
 const refresh = () => document.visibilityState === 'visible' && step.value === 'time' && !props.booked && router.reload({ only: ['days', 'mine'] });
 
-onMounted(() => document.addEventListener('visibilitychange', refresh));
+// В соседней вкладке вошёл другой человек: показываем его имя, а не прежнее.
+watch(user, (current, previous) => {
+    if (current && previous && current.phone !== previous.phone) {
+        Object.assign(form, { first_name: current.first_name, last_name: current.last_name });
+    }
+});
+
+onMounted(() => {
+    document.addEventListener('visibilitychange', refresh);
+
+    if (wasRestored()) {
+        router.reload();
+    }
+});
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh));
 </script>
 
@@ -176,6 +205,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
             <p v-if="mine.length" class="mt-4 rounded-control bg-accent-soft px-4 py-3" data-testid="mine">
                 Вы записаны: {{ mine.map((booking) => `${dayMonth(booking.date)} в ${booking.time}`).join(', ') }}. <Link href="/my" class="link">Мои записи</Link>
             </p>
+
+            <p v-if="slotError && !hasTimes" class="mt-6 rounded-control bg-warn-soft p-3 text-warn" role="alert">Записаться не получилось. {{ slotError }}</p>
 
             <div v-if="!hasTimes" class="card mt-8 p-8 text-center">
                 <h2 class="text-xl font-semibold">Запись пока закрыта</h2>
@@ -237,10 +268,13 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refresh))
                                 <TextField v-model="form.first_name" label="Имя" :error="form.errors.first_name" autocomplete="given-name" :maxlength="60" />
                                 <TextField v-model="form.last_name" label="Фамилия" optional :error="form.errors.last_name" autocomplete="family-name" :maxlength="60" />
                             </template>
-                            <PhoneField v-if="!user" v-model="form.phone" :error="form.errors.phone" hint="Пришлём код, чтобы подтвердить запись" />
-                            <AppButton type="submit" class="w-full" :loading="form.processing">{{ user ? 'Записаться' : 'Получить код' }}</AppButton>
-                            <PrivacyNote v-if="!user" />
-                            <p class="text-sm text-muted">Имя и телефон увидит только владелец календаря. Продолжая, вы соглашаетесь на их обработку для этой записи.</p>
+                            <p v-if="clash" class="rounded-control bg-warn-soft p-3 text-sm text-warn" data-testid="clash">В это время вы уже записаны: {{ clash.title }}.</p>
+                            <p v-if="!user && knownPhone" class="text-muted">
+                                Телефон: <span class="whitespace-nowrap text-ink">{{ knownPhone }}</span>. <button type="button" class="link" @click="((knownPhone = null), (form.phone = ''))">Другой номер</button>
+                            </p>
+                            <PhoneField v-if="!user && !knownPhone" v-model="form.phone" :error="form.errors.phone" hint="Пришлём код, чтобы подтвердить запись" />
+                            <AppButton type="submit" class="w-full" :loading="form.processing">{{ user || knownPhone ? 'Записаться' : 'Получить код' }}</AppButton>
+                            <p class="text-sm text-muted">Имя и телефон увидит только владелец календаря. Продолжая, вы соглашаетесь на их обработку для этой записи. <a href="/privacy" target="_blank" class="link">Подробнее</a></p>
                         </form>
 
                         <CodeStep

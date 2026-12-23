@@ -17,7 +17,9 @@ final class WebhookOutbox
     /** Вызывается внутри транзакции записи: событие либо сохраняется вместе с ней, либо не появляется вовсе. */
     public function record(Calendar $calendar, Booking $booking, WebhookEvent $event): void
     {
-        if ($calendar->webhook_mode === WebhookMode::Off) {
+        // Отправка выключена. Но если о создании записи уже есть событие, без отмены внешняя система
+        // после включения считала бы эту запись действующей.
+        if ($calendar->webhook_mode === WebhookMode::Off && ! WebhookDelivery::query()->where('booking_id', $booking->id)->exists()) {
             return;
         }
 

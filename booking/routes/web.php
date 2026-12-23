@@ -9,6 +9,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\WebhookSinkController;
 use App\Http\Middleware\EnsureAdministrator;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -29,6 +30,9 @@ Route::get('/c/{calendar:slug}', [CalendarController::class, 'show'])->name('cal
 Route::post('/c/{calendar:slug}/code', [BookingController::class, 'sendCode'])->middleware('throttle:forms')->name('booking.code');
 Route::post('/c/{calendar:slug}/bookings', [BookingController::class, 'store'])->middleware('throttle:forms')->name('booking.store');
 
+Route::get('/help/{audience?}', fn (Request $request, ?string $audience = null) => Inertia::render('Help', [
+    'audience' => $audience ?? ($request->user()?->isAdministrator() ? 'admin' : 'client'),
+]))->whereIn('audience', ['client', 'admin'])->name('help');
 Route::get('/privacy', fn () => Inertia::render('Privacy', [
     'operator' => config('booking.operator'),
     'journal_days' => config('booking.journal_days'),

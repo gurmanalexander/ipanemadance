@@ -161,6 +161,55 @@ class WebhookTest extends TestCase
         $this->assertSame(DeliveryStatus::Delivered, $delivery->refresh()->status);
     }
 
+    public function test_retried_creation_is_followed_by_the_cancellation(): void
+    {
+        Http::fake();
+        $calendar = $this->calendar();
+        $this->bookAsGuest($calendar, self::SLOT);
+        $this->delete('/my/bookings/'.Booking::query()->sole()->id);
+
+        // Создание так и не дошло, а отмену внешняя система уже получила.
+        $created = WebhookDelivery::query()->where('event', 'booking.created')->sole();
+        $created->update(['status' => DeliveryStatus::Failed]);
+
+        Http::swap(new Factory);
+        Http::fake();
+        $this->actingAs($calendar->user)->post("/admin/webhook/deliveries/{$created->id}/retry");
+
+        $this->assertSame(['booking.created', 'booking.cancelled'], Http::recorded()->map(fn (array $pair) => $pair[0]['event'])->all());
+    }
+
+    public function test_cancellation_is_not_lost_while_the_webhook_is_off(): void
+    {
+        Http::fake(['*' => Http::response(status: 503)]);
+        $calendar = $this->calendar();
+        $this->bookAsGuest($calendar, self::SLOT);
+        $calendar->update(['webhook_mode' => WebhookMode::Off]);
+        $this->delete('/my/bookings/'.Booking::query()->sole()->id);
+        $this->travel(2)->minutes();
+        $this->artisan('webhooks:retry');
+
+        Http::swap(new Factory);
+        Http::fake();
+        $calendar->update(['webhook_mode' => WebhookMode::Custom]);
+        $created = WebhookDelivery::query()->where('event', 'booking.created')->sole();
+        $this->actingAs($calendar->user)->post("/admin/webhook/deliveries/{$created->id}/retry");
+
+        $this->assertSame(['booking.created', 'booking.cancelled'], Http::recorded()->map(fn (array $pair) => $pair[0]['event'])->all());
+    }
+
+    public function test_journal_explains_why_a_cancellation_waits(): void
+    {
+        Http::fake(['*' => Http::response(status: 503)]);
+        $calendar = $this->calendar();
+        $this->bookAsGuest($calendar, self::SLOT);
+        $this->delete('/my/bookings/'.Booking::query()->sole()->id);
+
+        $this->actingAs($calendar->user)->get('/admin/webhook')->assertInertia(fn ($page) => $page
+            ->where('deliveries.data.0.event', 'booking.cancelled')->where('deliveries.data.0.waits_for_previous', true)
+            ->where('deliveries.data.1.waits_for_previous', false));
+    }
+
     public function test_one_event_is_never_sent_by_two_workers(): void
     {
         Queue::fake();

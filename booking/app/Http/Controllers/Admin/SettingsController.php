@@ -51,7 +51,7 @@ final class SettingsController extends Controller
         });
 
         // После смены пояса записи остаются на тот же момент и могут выпасть из расписания.
-        $notice = $user->calendar ? $availability->outsideNotice($user->calendar->refresh()) : '';
+        $notice = $user->calendar ? $availability->conflictsNotice($user->calendar->refresh()) : '';
 
         return back()->with('success', 'Настройки сохранены.'.$notice);
     }

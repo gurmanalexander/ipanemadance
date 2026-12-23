@@ -25,10 +25,9 @@ const cancel = () =>
     router.delete(`/my/bookings/${target.value.id}`, {
         preserveScroll: true,
         onStart: () => (cancelling.value = true),
-        onFinish: () => {
-            cancelling.value = false;
-            dialog.value?.close();
-        },
+        // Нет связи — окно остаётся открытым: запись ещё не отменена.
+        onSuccess: () => dialog.value?.close(),
+        onFinish: () => (cancelling.value = false),
     });
 
 const status = (booking: MyBooking) => (booking.status === 'active' ? 'Состоялась' : booking.cancelled_by === 'admin' ? 'Отменил администратор' : 'Вы отменили');

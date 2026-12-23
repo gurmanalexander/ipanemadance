@@ -204,6 +204,64 @@ class BookingTest extends TestCase
         $this->get('/my')->assertInertia(fn ($page) => $page->has('dropped', 0)->has('history.data', 1));
     }
 
+    public function test_reminder_about_cancellation_disappears_after_a_new_booking(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create();
+        $client = User::factory()->create();
+        $booking = Booking::factory()->for($calendar)->for($client, 'client')->create(['starts_at' => self::SLOT]);
+        $this->actingAs($calendar->user)->delete("/admin/bookings/{$booking->id}");
+
+        $this->travel(1)->minute();
+        $this->actingAs($client)->post("/c/{$calendar->slug}/bookings", ['starts_at' => self::SLOT, 'first_name' => 'Мария'])->assertSessionHasNoErrors();
+
+        $this->get('/my')->assertInertia(fn ($page) => $page->has('upcoming', 1)->has('dropped', 0)->has('history.data', 1));
+    }
+
+    public function test_late_cancellation_tells_who_was_first(): void
+    {
+        $calendar = Calendar::factory()->create();
+        $booking = Booking::factory()->for($calendar)->create(['starts_at' => self::SLOT]);
+
+        $this->actingAs($booking->client)->delete("/my/bookings/{$booking->id}");
+        $this->actingAs($calendar->user)->delete("/admin/bookings/{$booking->id}")->assertSessionHas('success', 'Клиент уже отменил эту запись сам.');
+        $this->actingAs($booking->client)->delete("/my/bookings/{$booking->id}")->assertSessionHas('success', 'Эта запись уже отменена.');
+    }
+
+    public function test_booking_is_not_made_for_another_person_from_a_stale_tab(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create();
+        [$shown, $actual] = User::factory()->count(2)->create();
+        $form = ['starts_at' => self::SLOT, 'first_name' => 'Павел'];
+
+        $this->actingAs($actual)->post("/c/{$calendar->slug}/bookings", [...$form, 'account' => $shown->phone])->assertSessionHasErrors('slot');
+        $this->assertDatabaseEmpty('bookings');
+
+        $this->post("/c/{$calendar->slug}/bookings", [...$form, 'account' => $actual->phone])->assertSessionHasNoErrors();
+    }
+
+    public function test_phone_confirmed_at_login_needs_no_second_code_for_booking(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create();
+        $form = ['starts_at' => self::SLOT, 'first_name' => 'Мария'];
+        $this->post('/login/code', ['phone' => '+79000000009']);
+        $this->post('/login', ['phone' => '+79000000009', 'code' => '0000']);
+        $this->get("/c/{$calendar->slug}")->assertInertia(fn ($page) => $page->where('verified_phone', '+7 900 000-00-09'));
+
+        // Подтверждён только этот номер, чужой без кода не пройдёт.
+        $this->post("/c/{$calendar->slug}/bookings", [...$form, 'phone' => '+79000000008'])->assertSessionHasErrors('code');
+        $this->post("/c/{$calendar->slug}/bookings", [...$form, 'phone' => '+79000000009'])->assertSessionHasNoErrors();
+        $this->assertSame('+79000000009', Booking::query()->sole()->phone);
+    }
+
+    public function test_calendar_tells_about_bookings_elsewhere(): void
+    {
+        $booking = Booking::factory()->for(Calendar::factory()->create(['business_name' => 'Вокал']))->create(['starts_at' => self::SLOT]);
+        $calendar = Calendar::factory()->openDaily()->create();
+
+        $this->get("/c/{$calendar->slug}")->assertInertia(fn ($page) => $page->has('elsewhere', 0));
+        $this->actingAs($booking->client)->get("/c/{$calendar->slug}")->assertInertia(fn ($page) => $page->where('elsewhere.0.title', 'Вокал'));
+    }
+
     public function test_started_booking_cannot_be_cancelled(): void
     {
         $booking = Booking::factory()->create(['starts_at' => now()->subMinute()]);

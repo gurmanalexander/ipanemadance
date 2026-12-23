@@ -165,7 +165,7 @@ test('ошибки объясняются рядом с полем', async ({ pa
         await expect(page.getByLabel('Код из сообщения')).toHaveValue('');
     }
     await enterCode(page);
-    await expect(page.getByText('ещё нет аккаунта')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Записей пока нет' })).toBeVisible();
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/login/);
@@ -310,16 +310,19 @@ test('вход с новым номером превращается в реги
     await expect(page.getByText('0000')).toHaveCount(0);
     await enterCode(page);
 
-    await expect(page.getByText('ещё нет аккаунта')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Записей пока нет' })).toBeVisible();
     await checkPage(page);
+    await page.getByRole('button', { name: 'Создать календарь' }).click();
     await page.getByLabel('Имя').fill('Анна');
     await page.getByRole('button', { name: 'Создать календарь' }).click();
     await expect(page.getByRole('heading', { name: 'Когда вы принимаете клиентов?' })).toBeVisible();
 });
 
 test('аккаунт можно удалить из настроек', async ({ page }) => {
-    await page.goto('/privacy');
-    await checkPage(page);
+    for (const url of ['/privacy', '/help/client', '/help/admin']) {
+        await page.goto(url);
+        await checkPage(page);
+    }
     await register(page);
     await page.getByRole('button', { name: 'Сохранить и получить ссылку' }).click();
     await page.getByRole('link', { name: 'Настройки' }).click();
@@ -328,4 +331,44 @@ test('аккаунт можно удалить из настроек', async ({ 
     await expect(page.getByText('Аккаунт и данные удалены.')).toBeVisible();
     await page.goto('/admin');
     await expect(page).toHaveURL(/login/);
+});
+
+test('без связи человек узнаёт, что действие не выполнено', async ({ page, context }) => {
+    await page.goto('/c/lebedev-demo');
+    await chooseDay(page);
+    await page.getByTestId('slots').locator('button:enabled').last().click();
+    await fillContacts(page, randomPhone());
+    await enterCode(page);
+    await page.getByRole('link', { name: 'Мои записи' }).last().click();
+
+    await page.getByRole('button', { name: 'Отменить' }).click();
+    await context.setOffline(true);
+    await page.getByRole('dialog').getByRole('button', { name: 'Отменить запись' }).click();
+    await expect(page.getByText('Нет связи. Действие не выполнено')).toBeAttached();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    await context.setOffline(false);
+    await page.getByRole('dialog').getByRole('button', { name: 'Отменить запись' }).click();
+    await expect(page.getByText('Предстоящих записей нет')).toBeVisible();
+});
+
+test('«Назад» при входе возвращает к номеру, а после записи показывает свежий календарь', async ({ page }) => {
+    const phone = randomPhone();
+    await page.goto('/');
+    await page.goto('/login');
+    await page.getByLabel('Телефон').fill(phone);
+    await page.getByRole('button', { name: 'Получить код' }).click();
+    await expect(page.getByLabel('Код из сообщения')).toBeVisible();
+    await page.goBack();
+    await expect.poll(async () => (await page.getByLabel('Телефон').inputValue()).replace(/\D/g, '')).toBe(phone.replace(/\D/g, ''));
+
+    await page.goto('/c/lebedev-demo');
+    await chooseDay(page);
+    await page.getByTestId('slots').locator('button:enabled').last().click();
+    await fillContacts(page, phone);
+    await enterCode(page);
+    await expect(page.getByTestId('booked')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('mine')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Войти' })).toHaveCount(0);
 });

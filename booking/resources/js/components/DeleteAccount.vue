@@ -9,10 +9,8 @@ const deleting = ref(false);
 const remove = () =>
     router.delete('/account', {
         onStart: () => (deleting.value = true),
-        onFinish: () => {
-            deleting.value = false;
-            dialog.value?.close();
-        },
+        onSuccess: () => dialog.value?.close(),
+        onFinish: () => (deleting.value = false),
     });
 </script>
 

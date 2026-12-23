@@ -174,9 +174,9 @@ const submit = () =>
         },
     });
 
-const hasChanges = computed(() => isFirstTime.value || form.isDirty);
+const hasChanges = computed(() => isFirstTime.value || form.isDirty || newClosedDate.value !== '');
 
-useUnsavedGuard(() => form.isDirty && !form.processing);
+useUnsavedGuard(() => (form.isDirty || newClosedDate.value !== '') && !form.processing);
 </script>
 
 <template>
@@ -201,6 +201,8 @@ useUnsavedGuard(() => form.isDirty && !form.processing);
                 <Link href="/admin" class="font-medium underline underline-offset-2">Посмотреть записи</Link>
             </span>
         </p>
+
+        <p v-if="isFirstTime" class="mt-1"><Link href="/help/admin" class="link">Как это работает, короткое видео</Link></p>
 
         <form class="mt-6" novalidate @submit.prevent="save">
             <p v-if="errors.intervals" class="mb-3 text-danger" role="alert">{{ errors.intervals }}</p>

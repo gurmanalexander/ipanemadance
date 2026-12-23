@@ -55,6 +55,17 @@ final class OperationsTest extends TestCase
         $this->assertModelExists($booking->client);
     }
 
+    public function test_help_opens_for_the_right_audience(): void
+    {
+        $audience = fn (string $url) => $this->get($url)->assertOk()->viewData('page')['props']['audience'];
+
+        $this->assertSame('client', $audience('/help'));
+        $this->assertSame('admin', $audience('/help/admin'));
+        $this->get('/help/other')->assertNotFound();
+        $this->actingAs(Calendar::factory()->create()->user);
+        $this->assertSame('admin', $audience('/help'));
+    }
+
     public function test_health_notices_stopped_processes(): void
     {
         $this->getJson('/health')->assertStatus(503)->assertJson(['database' => 'ok', 'scheduler' => 'fail', 'queue' => 'fail']);

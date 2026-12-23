@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localNotice } from '@/lib/notice';
 import type { Shared } from '@/lib/types';
 import { usePage } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
@@ -8,18 +9,27 @@ const page = usePage<Shared>();
 const notice = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 let timer: ReturnType<typeof setTimeout>;
 
+function show(type: 'success' | 'error', text: string) {
+    notice.value = { type, text };
+    clearTimeout(timer);
+    timer = setTimeout(() => (notice.value = null), 6000);
+}
+
+watch(localNotice, (text) => {
+    if (text) {
+        show('error', text);
+        localNotice.value = null;
+    }
+});
+
 watch(
     () => page.props.notice,
     (shared) => {
         const { success, error } = shared ?? {};
 
-        if (!success && !error) {
-            return;
+        if (error || success) {
+            show(error ? 'error' : 'success', error ?? success ?? '');
         }
-
-        notice.value = error ? { type: 'error', text: error } : { type: 'success', text: success ?? '' };
-        clearTimeout(timer);
-        timer = setTimeout(() => (notice.value = null), 6000);
     },
     { immediate: true },
 );

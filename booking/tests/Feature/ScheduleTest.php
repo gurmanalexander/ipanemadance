@@ -138,6 +138,36 @@ class ScheduleTest extends TestCase
         $this->assertSame('2027-03-02', array_key_last($slots));
     }
 
+    public function test_fewer_places_than_booked_is_reported(): void
+    {
+        $calendar = Calendar::factory()->create(['slug' => 'ritm']);
+        $start = $calendar->today()->addDay()->setTime(10, 0);
+        Booking::factory()->count(3)->for($calendar)->create(['starts_at' => $start->utc()]);
+
+        $this->actingAs($calendar->user)->put('/admin/schedule', [
+            'intervals' => [['weekday' => $start->dayOfWeekIso, 'starts_at' => '10:00', 'ends_at' => '12:00', 'format' => 'group', 'capacity' => 2]],
+            'closed_dates' => [],
+        ])->assertSessionHas('success', 'Расписание сохранено. Записано больше людей, чем мест: 1. Проверьте список записей.');
+    }
+
+    public function test_calendar_with_many_bookings_does_not_load_them_all(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create();
+        Booking::factory()->count(30)->for($calendar)->create(['starts_at' => now()->addDay()->setTime(7, 0)]);
+
+        $loaded = 0;
+        Booking::retrieved(function () use (&$loaded) {
+            $loaded++;
+        });
+
+        $this->get("/c/{$calendar->slug}")->assertOk();
+        $this->assertSame(0, $loaded);
+
+        // Для проверки расписания хватает одной строки на каждое время.
+        $this->actingAs($calendar->user)->get('/admin/schedule')->assertOk();
+        $this->assertLessThanOrEqual(1, $loaded);
+    }
+
     public function test_time_is_calculated_in_the_calendar_timezone(): void
     {
         // В UTC ещё 31 января, во Владивостоке уже 1 февраля.

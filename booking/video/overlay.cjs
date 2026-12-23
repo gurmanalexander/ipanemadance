@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const work = process.argv[2];
-const { segments } = JSON.parse(fs.readFileSync(path.join(work, 'timeline.json'), 'utf8'));
+const { segments, frames } = JSON.parse(fs.readFileSync(path.join(work, 'timeline.json'), 'utf8'));
 const fonts = path.join(__dirname, '../node_modules/@fontsource-variable/onest/files');
 const face = ['cyrillic', 'latin'].map((set) => {
     const data = fs.readFileSync(path.join(fonts, `onest-${set}-wght-normal.woff2`)).toString('base64');
@@ -29,9 +29,11 @@ const face = ['cyrillic', 'latin'].map((set) => {
     }
 
     await page.setViewportSize({ width: 1920, height: 960 });
-    await page.setContent(`<style>${style}body{background:#dfe5e3;color:#16181d}p{position:absolute;left:150px;top:400px;margin:0;font-size:38px;font-weight:600;line-height:1.25}
-        i{position:absolute;left:655px;top:-20px;width:610px;height:1000px;background:#16181d}</style><i></i><p>Телефон<br>клиента</p>`);
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(work, 'overlay', 'phone.png') });
+    for (const [index, label] of [...new Set(frames.map((frame) => frame.phone).filter(Boolean))].entries()) {
+        await page.setContent(`<style>${style}body{background:#dfe5e3;color:#16181d}p{position:absolute;left:150px;top:400px;margin:0;font-size:38px;font-weight:600;line-height:1.25}
+            i{position:absolute;left:655px;top:-20px;width:610px;height:1000px;background:#16181d}</style><i></i><p>${label}</p>`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(work, 'overlay', `phone-${index}.png`) });
+    }
     await browser.close();
 })();

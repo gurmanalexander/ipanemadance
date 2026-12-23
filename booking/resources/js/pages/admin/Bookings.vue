@@ -66,10 +66,9 @@ const cancel = () =>
     router.delete(`/admin/bookings/${target.value.booking.id}`, {
         preserveScroll: true,
         onStart: () => (cancelling.value = true),
-        onFinish: () => {
-            cancelling.value = false;
-            dialog.value?.close();
-        },
+        // Нет связи — окно остаётся открытым: запись ещё не отменена.
+        onSuccess: () => dialog.value?.close(),
+        onFinish: () => (cancelling.value = false),
     });
 </script>
 
@@ -110,6 +109,7 @@ const cancel = () =>
                         <p class="text-sm text-muted">
                             {{ slot.format === 'group' ? 'Группа' : 'Индивидуально' }}<template v-if="slot.format === 'group' && tab !== 'cancelled'">, {{ slot.taken }}<template v-if="slot.capacity"> из {{ slot.capacity }}</template></template>
                         </p>
+                        <p v-if="tab === 'upcoming' && slot.capacity !== null && slot.taken > slot.capacity" class="mt-1 text-sm text-warn">Записано больше, чем мест</p>
                         <p v-if="slot.outside_schedule && tab === 'upcoming'" class="mt-1 text-sm text-warn">Вне текущего расписания</p>
                     </div>
                     <ul class="space-y-1">

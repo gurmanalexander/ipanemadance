@@ -5,19 +5,19 @@ import PhoneField from '@/components/PhoneField.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { focusFirstError, useLiveErrors } from '@/lib/forms';
-import { ref } from 'vue';
+import { useSteps } from '@/lib/steps';
 
-const step = ref<'phone' | 'code'>('phone');
 const form = useForm({ phone: '', code: '' });
+const { step, forward, back } = useSteps(['phone', 'code'], () => form.phone !== '');
 useLiveErrors(form, ['phone']);
 
-const sendCode = () => form.post('/login/code', { preserveState: true, onSuccess: () => (step.value = 'code'), onError: focusFirstError });
+const sendCode = () => form.post('/login/code', { preserveState: true, onSuccess: () => forward('code'), onError: focusFirstError });
 
 const login = () =>
     form.post('/login', {
         onError: (errors) => {
             if (errors.phone) {
-                step.value = 'phone';
+                back('phone');
                 form.code = '';
             }
         },
@@ -43,7 +43,7 @@ const login = () =>
                 action="Войти"
                 @submit="login"
                 @resend="sendCode"
-                @back="step = 'phone'"
+                @back="back('phone')"
             />
         </div>
 

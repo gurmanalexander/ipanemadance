@@ -21,17 +21,19 @@ final readonly class CancelBooking
     /**
      * Повторная отмена ничего не меняет и не отправляет второе событие.
      *
+     * @return bool false, если запись уже была отменена раньше
+     *
      * @throws BookingRejected
      */
-    public function handle(Booking $booking, CancelledBy $by): void
+    public function handle(Booking $booking, CancelledBy $by): bool
     {
-        DB::transaction(function () use ($booking, $by) {
+        return DB::transaction(function () use ($booking, $by): bool {
             // Тот же порядок блокировок, что и при записи: календарь, затем запись.
             $calendar = Calendar::query()->lockForUpdate()->findOrFail($booking->calendar_id);
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
 
             if (! $booking->isActive()) {
-                return;
+                return false;
             }
 
             if (! $booking->isCancellable()) {
@@ -50,6 +52,8 @@ final readonly class CancelBooking
             if ($by === CancelledBy::Administrator && ! $this->sms instanceof TestSmsSender) {
                 dispatch(NotifyClientOfCancellation::about($calendar, $booking))->afterCommit();
             }
+
+            return true;
         });
     }
 }

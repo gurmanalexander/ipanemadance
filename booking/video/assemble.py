@@ -16,11 +16,12 @@ def segment_at(time):
     return max((i for i, s in enumerate(segments) if s['start'] <= time + 1), default=0)
 
 events, frames = [], timeline['frames']
+phones = list(dict.fromkeys(frame['phone'] for frame in frames if frame['phone']))
 for index, frame in enumerate(frames):
     end = frames[index + 1]['at'] if index + 1 < len(frames) else total
     if end - frame['at'] < 33 and index + 1 < len(frames) and frames[index + 1]['scene'] == frame['scene']:
         continue
-    events.append((frame['at'], frame['file'], frame['scene']))
+    events.append((frame['at'], frame['file'], frame['phone']))
 points = sorted({0, *(e[0] for e in events), *(s['start'] for s in segments)})
 shots = []
 for i, start in enumerate(points):
@@ -28,10 +29,10 @@ for i, start in enumerate(points):
     shots.append((start, (points[i + 1] if i + 1 < len(points) else total) - start, current[1], current[2], segment_at(start)))
 
 def compose(job):
-    name, (_, _, file, scene, segment) = job
+    name, (_, _, file, phone, segment) = job
     canvas = Image.new('RGB', (1920, 1080), '#f6f7f9')
-    if scene == 'client':
-        canvas.paste(Image.open(work / 'overlay' / 'phone.png'), (0, 0))
+    if phone:
+        canvas.paste(Image.open(work / 'overlay' / f'phone-{phones.index(phone)}.png'), (0, 0))
     shot = Image.open(work / 'frames' / file).convert('RGB')
     assert shot.height == 960, f'Кадр {shot.size} вместо 960 точек в высоту'
     canvas.paste(shot, ((1920 - shot.width) // 2, 0))

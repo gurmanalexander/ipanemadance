@@ -62,9 +62,13 @@ final class BookingController extends Controller
         Gate::authorize('cancelAsAdministrator', $booking);
 
         try {
-            $cancelBooking->handle($booking, CancelledBy::Administrator);
+            $isCancelled = $cancelBooking->handle($booking, CancelledBy::Administrator);
         } catch (BookingRejected $e) {
             return back()->with('error', $e->getMessage());
+        }
+
+        if (! $isCancelled) {
+            return back()->with('success', $booking->refresh()->cancelled_by === CancelledBy::Client ? 'Клиент уже отменил эту запись сам.' : 'Эта запись уже отменена.');
         }
 
         return back()->with('success', $this->notifiesClients() ? 'Запись отменена. Клиенту отправляем SMS.' : 'Запись отменена. Предупредите клиента.');

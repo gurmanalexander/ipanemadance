@@ -50,6 +50,11 @@ final class RegistrationController extends Controller
                 $request->safe(['first_name', 'last_name']),
             );
 
+            // У администратора всё остаётся как было, а клиент, который заводит календарь, назвал себя заново.
+            if (! $user->isAdministrator()) {
+                $user->update(['first_name' => $request->validated('first_name'), 'last_name' => $request->validated('last_name')]);
+            }
+
             Calendar::query()->createOrFirst(['user_id' => $user->id], [
                 'business_name' => $request->validated('business_name'),
                 'timezone' => $request->timezone(),

@@ -33,6 +33,11 @@ final class WebhookController extends Controller
             'max_attempts' => count(config('booking.webhooks.backoff_minutes')) + 1,
             'deliveries' => function () use ($calendar) {
                 $page = $calendar->deliveries()->orderByDesc('created_at')->orderByDesc('id')->paginate(20);
+                $first = WebhookDelivery::query()
+                    ->whereIn('booking_id', $page->pluck('booking_id'))
+                    ->where('status', DeliveryStatus::Pending)
+                    ->orderByDesc('id')
+                    ->pluck('id', 'booking_id');
                 $received = WebhookReceipt::query()->whereIn('event_id', $page->pluck('id'))->pluck('event_id')->flip();
 
                 return $page->through(fn (WebhookDelivery $delivery) => [
@@ -45,6 +50,7 @@ final class WebhookController extends Controller
                     'created_at' => $delivery->created_at->toIso8601ZuluString(),
                     'next_attempt_at' => $delivery->next_attempt_at?->toIso8601ZuluString(),
                     'payload' => $delivery->payload,
+                    'waits_for_previous' => $delivery->status === DeliveryStatus::Pending && $first[$delivery->booking_id] !== $delivery->id,
                     'received_by_test_system' => $received->has($delivery->id),
                 ]);
             },
@@ -82,9 +88,16 @@ final class WebhookController extends Controller
             ->where(fn (Builder $query) => $query
                 ->where('status', DeliveryStatus::Failed)
                 ->orWhere(fn (Builder $query) => $query->where('status', DeliveryStatus::Pending)->whereNotNull('error')))
-            ->update(['status' => DeliveryStatus::Pending, 'attempts' => 0, 'next_attempt_at' => now(), 'error' => null, 'response_status' => null]);
+            ->update($again = ['status' => DeliveryStatus::Pending, 'attempts' => 0, 'next_attempt_at' => now(), 'error' => null, 'response_status' => null]);
 
         if ($restarted === 1) {
+            // Отмена могла уйти раньше. Повторяем и её, иначе последним придёт создание и запись «оживёт».
+            WebhookDelivery::query()
+                ->where('booking_id', $model->booking_id)
+                ->where('id', '>', $model->id)
+                ->where('status', '!=', DeliveryStatus::Pending)
+                ->update($again);
+
             DeliverWebhook::dispatch($model->id);
         }
 

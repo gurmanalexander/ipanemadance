@@ -74,7 +74,8 @@ class AuthenticationTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
         $this->assertTrue($client->fresh()->isAdministrator());
-        $this->assertSame('Аня', $client->fresh()->first_name);
+        // Имя становится названием календаря, поэтому берём то, что человек ввёл сейчас.
+        $this->assertSame('Анна', $client->fresh()->first_name);
     }
 
     public function test_repeated_registration_does_not_overwrite_the_calendar(): void

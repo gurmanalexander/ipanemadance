@@ -21,6 +21,7 @@ interface Delivery {
     created_at: string;
     next_attempt_at: string | null;
     payload: { data: { client: { first_name: string; last_name: string | null }; booking: { cancelled_by: 'client' | 'admin' | null } } };
+    waits_for_previous: boolean;
     received_by_test_system: boolean;
 }
 
@@ -63,6 +64,10 @@ const statuses = {
 const detail = (delivery: Delivery) => {
     if (delivery.received_by_test_system) {
         return 'Подпись верна, событие принято';
+    }
+
+    if (delivery.waits_for_previous) {
+        return 'Ждёт, пока уйдёт предыдущее событие этой записи';
     }
 
     if (delivery.status === 'pending' && !delivery.error) {

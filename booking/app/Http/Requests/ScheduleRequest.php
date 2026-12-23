@@ -27,6 +27,12 @@ final class ScheduleRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['intervals.*.capacity.*' => 'В группе должно быть от 2 до 100 мест.'];
+    }
+
     /** @return list<callable(Validator): void> */
     public function after(): array
     {

@@ -12,9 +12,11 @@ use App\Models\Booking;
 use App\Models\Calendar;
 use App\Models\User;
 use App\Services\Otp\OtpService;
+use App\Services\Otp\VerifiedPhone;
 use App\Support\Timezones;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +36,11 @@ final class BookingController extends Controller
 
     public function store(BookingRequest $request, Calendar $calendar, OtpService $otp, BookSlot $bookSlot): RedirectResponse
     {
+        // Экран показывал одного человека, а в соседней вкладке уже вошёл другой.
+        if (! $request->confirmsPhone() && $request->filled('account') && $request->phoneOf('account') !== $request->user()?->phone) {
+            return back()->withErrors(['slot' => 'Вы вошли под другим номером. Проверьте имя и выберите время ещё раз.']);
+        }
+
         /** @var User $client */
         $client = $request->confirmsPhone() ? $this->confirmClient($request, $otp) : $request->user();
 
@@ -85,12 +92,12 @@ final class BookingController extends Controller
         Gate::authorize('cancelAsClient', $booking);
 
         try {
-            $cancelBooking->handle($booking, CancelledBy::Client);
+            $isCancelled = $cancelBooking->handle($booking, CancelledBy::Client);
         } catch (BookingRejected $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Запись отменена, место освободилось.');
+        return back()->with('success', $isCancelled ? 'Запись отменена, место освободилось.' : 'Эта запись уже отменена.');
     }
 
     /**
@@ -99,18 +106,28 @@ final class BookingController extends Controller
      */
     private function droppedByAdmin(HasMany $bookings): HasMany
     {
-        return $bookings->where('status', BookingStatus::Cancelled)->where('cancelled_by', CancelledBy::Administrator)->where('starts_at', '>', now());
+        return $bookings->where('status', BookingStatus::Cancelled)->where('cancelled_by', CancelledBy::Administrator)->where('starts_at', '>', now())
+            // Клиент уже записался к тому же администратору снова: напоминать больше не о чем.
+            ->whereNotExists(fn (QueryBuilder $query) => $query
+                ->from('bookings as newer')
+                ->whereColumn('newer.client_id', 'bookings.client_id')
+                ->whereColumn('newer.calendar_id', 'bookings.calendar_id')
+                ->whereColumn('newer.created_at', '>=', 'bookings.cancelled_at')
+                ->where('newer.status', BookingStatus::Active));
     }
 
     private function confirmClient(BookingRequest $request, OtpService $otp): User
     {
-        $otp->verify($request->phone(), $request->string('code')->toString());
+        if (! $request->phoneIsVerified()) {
+            $otp->verify($request->phone(), $request->string('code')->toString());
+        }
 
         $client = User::query()->createOrFirst(
             ['phone' => $request->phone()],
             $request->safe(['first_name', 'last_name']),
         );
 
+        VerifiedPhone::forget($request);
         Auth::login($client, remember: true);
         $request->session()->regenerate();
 

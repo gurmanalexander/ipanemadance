@@ -2,21 +2,45 @@
 
 Администратор настраивает расписание и получает ссылку. Клиент открывает её, выбирает время и записывается, подтвердив телефон.
 
-Стек: Laravel 13, Vue 3 + TypeScript (Inertia), PostgreSQL 16, Tailwind CSS 4.
+Предбоевая версия (MVP). Стек: Laravel 13, Vue 3 + TypeScript (Inertia), PostgreSQL 16, Tailwind CSS 4.
 
-**[Обучающее видео](docs/video/okoshko-guide.mp4)** · [Инструкция с картинками](docs/06-guide.md) · [Спецификация](docs/02-spec.md) · [Сверка с заданием](docs/05-checklist.md)
+## Видео и документы
 
-## Запуск
+| | |
+| --- | --- |
+| Видео | [для администратора](public/help-media/admin.mp4) · [для клиента](public/help-media/client.mp4) · [когда всё идёт не по плану](public/help-media/cases.mp4) |
+| Помощь | В сервисе: `/help`, частые вопросы и видео. [Инструкция с картинками](docs/06-guide.md) |
+| Требования | [Задание](docs/00-task.md) · [Аудит](docs/01-audit.md) · [Спецификация](docs/02-spec.md) · [Сверка с заданием](docs/05-checklist.md) |
+| Решения | [Опросник и правки](docs/03-decisions.md) · [Все случаи и их проверка](docs/07-cases.md) |
+| Запуск | [Для настоящих клиентов](docs/08-launch.md) |
 
-### Docker — одна команда
+## Что сделано
+
+1. **Аудит задания.** Найдены противоречия и пробелы: повторная запись, гонка за последнее место, часовые пояса, тестовый код. Спорные вопросы решил заказчик прототипа.
+2. **Спецификация и дизайн.** Правило одно: если простота спорит с гибкостью, выбираем простоту.
+3. **Всё обязательное по заданию.** Регистрация по телефону, расписание с индивидуальным и групповым форматом, ссылка, запись, кабинет клиента с отменой, webhook.
+4. **То, без чего нельзя работать.** Записи глазами администратора, отмена им, нерабочие даты, webhook об отмене, журнал с повторами.
+5. **Подготовка к запуску.** SMS через SMS.RU, SMS об отмене, удаление аккаунта, мониторинг, проверка настроек перед выпуском. Страница записи проверена на 8 тысячах записей: расчёт мест занимает 13 мс вместо прежних 15 с.
+6. **Проверка.** Тесты на настоящем PostgreSQL, сквозные тесты в браузере, независимая проверка нештатных случаев.
+7. **Обучение.** Три видео, страница «Помощь» и инструкция.
+
+## Развёртывание
+
+### На своём компьютере: Docker
+
+Нужен только Docker.
 
 ```bash
+git clone https://github.com/gurmanalexander/ipanemadance.git
+cd ipanemadance/booking
 docker compose up --build
 ```
 
-Откройте <http://localhost:8000>. База создастся и заполнится демо-данными сама.
+Откройте <http://localhost:8000>. База создастся и заполнится демо-данными сама. Остановить: `Ctrl+C`. Начать с чистой базы: `docker compose down -v`.
 
-### Без Docker
+Если порт 8000 занят, поменяйте первое число в строке `ports: ['8000:80']` и `APP_URL` в [compose.yaml](compose.yaml).
+
+### На своём компьютере: без Docker
 
 Нужны PHP 8.3+ с расширениями `intl`, `pdo_pgsql` и `pcntl`, Composer, Node.js 22 и PostgreSQL 14+.
 
@@ -27,9 +51,36 @@ composer setup                   # зависимости, .env, база, де�
 composer dev                     # сервер, очередь, планировщик и Vite
 ```
 
+### На сервере
+
+Нужны Docker, PostgreSQL и домен с HTTPS (сертификат обслуживает балансировщик или nginx перед контейнером).
+
+```bash
+# 1. Настройки: заполните пустые строки
+cp .env.production.example .env.production
+
+# 2. Образ. Ключ приложения сохраните в .env.production и в надёжном месте
+docker build -t okoshko .
+docker run --rm --entrypoint php okoshko artisan key:generate --show
+
+# 3. Проверка настроек и база. Если проверка ответила «нет», дальше не идём
+docker run --rm --env-file .env.production --entrypoint php okoshko artisan migrate --force
+docker run --rm --env-file .env.production --entrypoint php okoshko artisan app:preflight
+
+# 4. Три процесса: сайт, очередь, планировщик
+docker run -d --restart unless-stopped --name okoshko-web --env-file .env.production -p 127.0.0.1:8080:80 okoshko
+docker run -d --restart unless-stopped --name okoshko-queue --env-file .env.production --user application --entrypoint php okoshko artisan queue:work --max-time=3600
+docker run -d --restart unless-stopped --name okoshko-scheduler --env-file .env.production --user application --entrypoint php okoshko artisan schedule:work
+
+# 5. Через две минуты всё должно быть "ok"
+curl http://127.0.0.1:8080/health
+```
+
+Направьте HTTPS-трафик домена на `127.0.0.1:8080`. SMS, мониторинг, копии базы, обновление и откат описаны в [инструкции по запуску](docs/08-launch.md).
+
 ## Что посмотреть
 
-Код подтверждения везде `0000`.
+Код подтверждения везде `0000`. На сайте он не показывается.
 
 | Кто | Телефон | Где |
 | --- | --- | --- |
@@ -49,9 +100,10 @@ composer dev                     # сервер, очередь, планиро�
 
 ```
 app/
-  Actions/             BookSlot, CancelBooking, SaveSchedule — все изменения данных
+  Actions/             BookSlot, CancelBooking, SaveSchedule, DeleteAccount — все изменения данных
   Services/Schedule/   расчёт слотов и свободных мест
-  Services/Otp/        коды подтверждения и способы их отправки
+  Services/Otp/        коды подтверждения
+  Services/Sms/        отправка SMS: SMS.RU, свой шлюз, лог, тестовый режим
   Services/Webhooks/   журнал событий, отправка, подпись, проверка адресов
   Http/                контроллеры и проверка форм
 resources/js/          страницы и компоненты Vue
@@ -81,15 +133,13 @@ npx playwright install chromium && npm run e2e
 
 Всё это выполняет и [CI](../.github/workflows/booking.yml).
 
-## Перед выходом в продакшн
+## Перед запуском для настоящих клиентов
 
-Функции готовы, осталось то, что зависит от инфраструктуры и поставщиков:
+Это предбоевая версия: код готов, остались настройки, поставщики и размещение. Порядок действий — в [инструкции по запуску](docs/08-launch.md), настройки проверяет `php artisan app:preflight`.
 
-- **SMS.** `OTP_DRIVER=http`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_TOKEN`. Коды станут случайными, шестизначными. Формат запроса конкретного провайдера меняется в [HttpCodeSender](app/Services/Otp/HttpCodeSender.php). С настоящим шлюзом не проверялось: платные сервисы в задании не нужны. С кодом `0000` в продакшне приложение не запустится, пока это не разрешено явно.
-- **Ключ и домен.** Свой `APP_KEY`, `APP_URL` с `https://`, `SESSION_SECURE_COOKIE=true`, `TRUSTED_PROXIES` — адрес балансировщика.
-- **Процессы.** Веб, `php artisan queue:work` и `php artisan schedule:work`.
-- **Тестовая система.** `WEBHOOK_SINK_ENABLED=false`.
-- **Персональные данные.** Текст политики и согласия — за юристом.
+- **SMS.** Ключ SMS.RU или своего шлюза. С настоящим счётом отправка не проверялась.
+- **Размещение.** Домен с HTTPS, процессы очереди и планировщика, мониторинг `/health`, копии базы.
+- **Персональные данные.** Юрист проверяет текст страницы «Как мы обращаемся с данными» и решает, нужна ли отдельная форма согласия.
 
 ## Что дальше
 
@@ -98,3 +148,5 @@ npx playwright install chromium && npm run e2e
 ## Инструменты ИИ и время
 
 См. [docs/04-ai-and-time.md](docs/04-ai-and-time.md).
+
+Автор: [Alexander](https://github.com/gurmanalexander).

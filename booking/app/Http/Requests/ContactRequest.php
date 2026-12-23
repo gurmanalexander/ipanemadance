@@ -32,6 +32,11 @@ abstract class ContactRequest extends FormRequest
 
     public function phone(): string
     {
-        return (string) Phone::normalize($this->string('phone')->toString());
+        return $this->phoneOf('phone');
+    }
+
+    public function phoneOf(string $field): string
+    {
+        return (string) Phone::normalize($this->string($field)->toString());
     }
 }

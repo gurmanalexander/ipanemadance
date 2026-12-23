@@ -253,6 +253,16 @@ class BookingTest extends TestCase
         $this->assertSame('+79000000009', Booking::query()->sole()->phone);
     }
 
+    public function test_shared_link_has_a_title_without_javascript(): void
+    {
+        $calendar = Calendar::factory()->openDaily()->create(['business_name' => 'Йога & <b>танцы</b>']);
+
+        $this->get("/c/{$calendar->slug}")
+            ->assertSee('<title>Запись: Йога &amp; &lt;b&gt;танцы&lt;/b&gt;</title>', false)
+            ->assertSee('property="og:title"', false);
+        $this->get('/')->assertSee('<title>Окошко — онлайн-запись клиентов</title>', false);
+    }
+
     public function test_calendar_tells_about_bookings_elsewhere(): void
     {
         $booking = Booking::factory()->for(Calendar::factory()->create(['business_name' => 'Вокал']))->create(['starts_at' => self::SLOT]);

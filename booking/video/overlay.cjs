@@ -22,7 +22,7 @@ const face = ['cyrillic', 'latin'].map((set) => {
 
     for (const [index, segment] of segments.entries()) {
         chapter = segment.id === 'outro' ? '' : (segment.chapter ?? chapter);
-        await page.setContent(`<style>${style}body{background:#16181d;color:#fff;display:grid;grid-template-columns:260px 1fr 260px;align-items:center;padding:0 40px}
+        await page.setContent(`<style>${style}body{background:#16181d;color:#fff;display:grid;grid-template-columns:260px 1fr 260px;column-gap:48px;align-items:center;padding:0 40px}
             b{font-size:21px;font-weight:500;color:#7fd9b7;line-height:1.25}p{margin:0;font-size:30px;line-height:1.32;text-align:center;text-wrap:balance}</style><b>${chapter}</b><p>${segment.text}</p>`);
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: path.join(work, 'overlay', `caption-${String(index).padStart(2, '0')}.png`) });

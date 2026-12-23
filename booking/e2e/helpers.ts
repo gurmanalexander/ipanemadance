@@ -62,6 +62,8 @@ export async function checkPage(page: Page) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, 'страница не прокручивается вбок').toBeLessThanOrEqual(0);
 
+    // Заголовок приходит с сервера, затем его заменяет Inertia: второго остаться не должно.
+    await expect(page.locator('head > title')).toHaveCount(1);
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join('\n')}`)).toEqual([]);
 }

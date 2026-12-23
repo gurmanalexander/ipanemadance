@@ -1,5 +1,5 @@
-# Публикация на GitHub Pages: в корне сайта прежний прототип, в /okoshko/ — страница с видео об «Окошке». Запускается ТОЛЬКО вручную (Actions → Deploy demo → Run workflow),
-# чтобы прототип не оказался в открытом доступе без явного решения.
+# Публикация на GitHub Pages: в корне сайта прежний прототип, в /okoshko/ — страница об «Окошке». Запускается ТОЛЬКО вручную (Actions → Deploy site to GitHub Pages → Run workflow),
+# чтобы сайт не оказался в открытом доступе без явного решения.
 # Pages включается автоматически (configure-pages, enablement). Если шаг упадёт из-за прав —
 # включите вручную: Settings → Pages → Source: «GitHub Actions».
 name: Deploy site to GitHub Pages
@@ -33,10 +33,10 @@ jobs:
         working-directory: prototype
       - run: npm run build
         working-directory: prototype
-      - name: Add the video page
+      - name: Add the project page
         run: |
           mkdir prototype/dist/okoshko
-          cp video/page/index.html public/favicon.svg public/help-media/*.mp4 public/help-media/*.jpg prototype/dist/okoshko/
+          cp site/index.html public/favicon.svg public/help-media/*.mp4 public/help-media/*.jpg prototype/dist/okoshko/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: prototype/dist

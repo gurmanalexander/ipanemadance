@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<!-- Публичная страница о проекте: задача, видео, решения, время. Публикуется на GitHub Pages: .github/workflows/pages.yml -->
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Окошко — тестовое задание hands-on CTO</title>
+    <meta name="description" content="Сервис онлайн-записи: задача, видео, как закрыт каждый пункт ТЗ, решения, запуск и затраченное время.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Окошко: сервис онлайн-записи. Тестовое задание">
+    <meta property="og:description" content="Задача, три видео, как закрыт каждый пункт ТЗ, как запустить и сколько времени ушло.">
+    <meta property="og:image" content="https://gurmanalexander.github.io/ipanemadance/okoshko/admin.jpg">
+    <meta property="og:url" content="https://gurmanalexander.github.io/ipanemadance/okoshko/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+    <style>
+        :root { --ink: #16181d; --muted: #5b6270; --line: #dfe2e8; --green: #0b7a58; --mint: #e3f3ec }
+        * { box-sizing: border-box }
+        html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+        body { margin: 0; background: #f5f6f8; color: var(--ink); font: 17px/1.55 Onest, system-ui, sans-serif }
+        main { max-width: 960px; margin: 0 auto; padding: 32px 16px 72px }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600 }
+        .logo img { width: 26px }
+        h1 { max-width: 18em; margin: 40px 0 12px; font-size: clamp(30px, 5.4vw, 46px); font-weight: 600; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance }
+        h2 { margin: 0 0 12px; font-size: clamp(24px, 3.6vw, 30px); font-weight: 600; line-height: 1.2; letter-spacing: -.015em }
+        h3 { margin: 0 0 4px; font-size: 19px; font-weight: 600; line-height: 1.3 }
+        p { max-width: 42em; margin: 0 0 12px }
+        .muted { color: var(--muted) }
+        a { color: var(--green); text-underline-offset: 4px; text-decoration-thickness: 1px }
+        a:focus-visible, button:focus-visible, video:focus-visible, pre:focus-visible { outline: 3px solid var(--green); outline-offset: 3px }
+        section { margin-top: 72px; scroll-margin-top: 24px }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0 }
+        .button { padding: 12px 20px; border: 1px solid var(--green); border-radius: 12px; font-weight: 500; text-decoration: none }
+        .button.main { background: var(--green); color: #fff }
+
+        .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px 24px; margin: 36px 0 0; padding: 24px 0; border-block: 1px solid var(--line) }
+        .facts dt { color: var(--muted); font-size: 15px }
+        .facts dd { margin: 2px 0 0; font-size: 19px; font-weight: 600; line-height: 1.3 }
+
+        nav { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 20px }
+
+        .video { margin-top: 36px; scroll-margin-top: 24px }
+        video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; border: 1px solid #d5d8df; border-radius: 16px; background: var(--ink) }
+        .chapters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
+        .chapters button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer }
+        .chapters button:hover { border-color: var(--green) }
+        .chapters time { margin-right: 6px; color: var(--green); font-variant-numeric: tabular-nums }
+
+        .rows { margin: 20px 0 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff }
+        .rows > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 28px; padding: 16px 20px }
+        .rows > div + div { border-top: 1px solid var(--line) }
+        .rows dt { font-weight: 500 }
+        .rows dd { margin: 0; color: #333842 }
+        .rows.time > div { grid-template-columns: minmax(0, 1fr) auto; padding-block: 11px }
+        .rows.time dt { font-weight: 400 }
+        .rows.time dd { font-variant-numeric: tabular-nums; white-space: nowrap }
+        .rows .total { background: var(--mint) }
+        .rows .total dt, .rows .total dd { color: var(--ink); font-weight: 600 }
+
+        ul { max-width: 44em; margin: 12px 0 0; padding-left: 1.15em }
+        li { margin-bottom: 8px }
+        li::marker { color: var(--green) }
+        pre { margin: 16px 0; padding: 18px 20px; overflow-x: auto; border-radius: 16px; background: var(--ink); color: #f1f3f6; font: 15px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+        code { font: .92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+        .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px 40px; margin-top: 20px }
+        .columns p { margin: 0 }
+
+        @media (max-width: 640px) {
+            section { margin-top: 56px }
+            .rows:not(.time) > div { grid-template-columns: minmax(0, 1fr) }
+        }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div class="logo"><img src="favicon.svg" alt="">Окошко</div>
+        <h1>Онлайн-запись для сервисного бизнеса без лишних шагов</h1>
+        <p class="muted">Тестовое задание на позицию hands-on CTO. Автор — Alexander (<a href="https://github.com/gurmanalexander">gurmanalexander</a>).</p>
+        <div class="actions">
+            <a class="button main" href="#video">Смотреть видео</a>
+            <a class="button" href="https://github.com/gurmanalexander/ipanemadance">Код на GitHub</a>
+        </div>
+        <dl class="facts">
+            <div><dt>Функции из ТЗ</dt><dd>Сделаны все</dd></div>
+            <div><dt>Время работы</dt><dd>Около 2 ч 45 мин</dd></div>
+            <div><dt>Стек</dt><dd>Laravel, Vue, PostgreSQL</dd></div>
+            <div><dt>Запуск</dt><dd>Одна команда Docker</dd></div>
+        </dl>
+        <nav aria-label="Разделы">
+            <a href="#task">Задача</a>
+            <a href="#done">Что сделано</a>
+            <a href="#video">Видео</a>
+            <a href="#decisions">Решения</a>
+            <a href="#run">Как запустить</a>
+            <a href="#time">Время и ИИ</a>
+            <a href="#left">Что осталось</a>
+        </nav>
+    </header>
+
+    <section id="task">
+        <h2>Задача</h2>
+        <p>Сделать работающий прототип онлайн-записи для сервисного бизнеса. Администратор настраивает расписание и получает ссылку. Клиент по этой ссылке записывается и может отменить запись. О новых записях узнаёт внешняя система.</p>
+        <p>Главное требование — максимальная простота. Поэтому, когда простота спорила с гибкостью, я выбирал простоту.</p>
+    </section>
+
+    <section id="done">
+        <h2>Что сделано по пунктам ТЗ</h2>
+        <dl class="rows">
+            <div><dt>1. Регистрация администратора по номеру телефона</dt><dd>Имя, телефон и код, пароля нет. Название бизнеса необязательно. Фамилию тоже сделал необязательной: это единственное отступление от ТЗ, ради простоты.</dd></div>
+            <div><dt>2. Расписание, два формата, уникальная ссылка</dt><dd>Рабочая неделя уже заполнена, для ссылки достаточно одного нажатия. Формат свой у каждого интервала: утром индивидуально, вечером группа. Запись длится 60 минут.</dd></div>
+            <div><dt>3. Запись клиента без превышения числа мест</dt><dd>День, время, имя, телефон, код. Отдельной регистрации нет. Тест отправляет 20 одновременных записей на 5 мест: проходят ровно 5.</dd></div>
+            <div><dt>4. Личный кабинет клиента</dt><dd>Все записи ко всем администраторам в одном списке. После отмены место сразу свободно.</dd></div>
+            <div><dt>5. Webhook во внешнюю систему</dt><dd>Уходит при записи и при отмене. Есть подпись, повторы при сбое и журнал. Для демонстрации внутри есть тестовая система, которая принимает события.</dd></div>
+            <div><dt>6. Без платных сервисов</dt><dd>Всё работает локально и бесплатно. Вместо SMS — тестовый код, вместо внешней системы — встроенная.</dd></div>
+            <div><dt>7. Код, демонстрация, инструкция, ИИ и время</dt><dd><a href="https://github.com/gurmanalexander/ipanemadance">Репозиторий</a>, <a href="#video">видео</a>, <a href="#run">запуск</a>, <a href="#time">время и ИИ</a>.</dd></div>
+        </dl>
+        <p style="margin-top:16px"><a href="https://github.com/gurmanalexander/ipanemadance/blob/main/docs/05-checklist.md">Подробная сверка с ТЗ</a>: каждый пункт, где он в продукте и каким тестом проверен.</p>
+
+        <h3 style="margin-top:36px">Сверх задания</h3>
+        <ul>
+            <li>Администратор видит записи, может отменить любую и закрыть отдельные даты.</li>
+            <li>Вошедший клиент записывается к любому администратору одной кнопкой, без формы и кода.</li>
+            <li>Учтены часовые пояса и переход на летнее время.</li>
+            <li>Готовы отправка SMS через SMS.RU, удаление аккаунта, мониторинг и проверка настроек перед выпуском.</li>
+            <li>В сервисе есть раздел «Помощь» с частыми вопросами и этими видео.</li>
+        </ul>
+    </section>
+
+    <section id="video">
+        <h2>Видео</h2>
+        <p>Три коротких видео с озвучкой. Можно смотреть без звука: есть титры. Кнопки под видео открывают нужный момент.</p>
+
+        <div class="video" id="admin">
+            <h3>Администратору, 1:52</h3>
+            <p class="muted">Как настроить расписание, отправить ссылку, следить за записями и подключить свою систему.</p>
+            <video controls playsinline preload="metadata" poster="admin.jpg" src="admin.mp4" aria-label="Видео для администратора"></video>
+            <div class="chapters" data-chapters="0:07 Регистрация|0:21 Расписание|0:59 Записи клиентов|1:14 Webhook|1:39 Помощь"></div>
+        </div>
+        <div class="video" id="client">
+            <h3>Клиенту, 1:12</h3>
+            <p class="muted">Как записаться к двум администраторам, увидеть все записи и отменить одну из них.</p>
+            <video controls playsinline preload="metadata" poster="client.jpg" src="client.mp4" aria-label="Видео для клиента"></video>
+            <div class="chapters" data-chapters="0:05 Запись|0:27 К другому администратору|0:38 Мои записи|0:47 Отмена|0:57 С другого телефона"></div>
+        </div>
+        <div class="video" id="cases">
+            <h3>Когда всё идёт не по плану, 2:12</h3>
+            <p class="muted">Ошибки ввода, занятое место, отмена администратором, сбой внешней системы.</p>
+            <video controls playsinline preload="metadata" poster="cases.jpg" src="cases.mp4" aria-label="Видео о нештатных случаях"></video>
+            <div class="chapters" data-chapters="0:16 Неверный код|0:43 Последнее место заняли|0:58 Группа заполнена|1:16 Другой часовой пояс|1:35 Отменил администратор|1:46 Webhook не дошёл"></div>
+        </div>
+    </section>
+
+    <section id="decisions">
+        <h2>Ключевые решения</h2>
+        <div class="columns">
+            <div><h3>Место нельзя продать дважды</h3><p>Запись блокирует календарь в базе, пересчитывает места и только потом сохраняется. Проверки на экране для этого мало.</p></div>
+            <div><h3>Webhook не теряется</h3><p>Событие сохраняется вместе с записью, а отправляется из очереди. Сбой чужой системы не мешает клиенту записаться.</p></div>
+            <div><h3>Свободное время не хранится</h3><p>Оно вычисляется из расписания и записей. Правка расписания видна сразу, рассинхронизации нет.</p></div>
+            <div><h3>Один сервис, а не набор</h3><p>Обычное приложение на Laravel и одна база. Прототипу этого достаточно, поддерживать и разворачивать проще.</p></div>
+        </div>
+        <p style="margin-top:20px">Почему так и от чего отказался — в <a href="https://github.com/gurmanalexander/ipanemadance/blob/main/docs/02-spec.md">спецификации</a>.</p>
+    </section>
+
+    <section id="run">
+        <h2>Как запустить</h2>
+        <p>Нужен только Docker. База создастся и заполнится примерами сама.</p>
+        <pre tabindex="0">git clone https://github.com/gurmanalexander/ipanemadance.git
+cd ipanemadance
+docker compose up --build</pre>
+        <p>Откройте <code>http://localhost:8000</code>. Код подтверждения везде <code>0000</code>, как в ТЗ.</p>
+        <dl class="rows">
+            <div><dt>Войти администратором</dt><dd>+7 900 000-00-01</dd></div>
+            <div><dt>Войти клиентом</dt><dd>+7 900 000-00-11, есть записи к двум администраторам</dd></div>
+            <div><dt>Записаться как новый клиент</dt><dd><code>localhost:8000/c/ritm-demo</code>, номер любой</dd></div>
+        </dl>
+        <p style="margin-top:16px">Запуск без Docker и на сервере описан в <a href="https://github.com/gurmanalexander/ipanemadance#развёртывание">README</a>.</p>
+    </section>
+
+    <section id="time">
+        <h2>Время и ИИ</h2>
+        <p>Рекомендовано до 3 часов, ушло около 2 ч 45 мин. Всё обязательное было готово через 37 минут, остальное время — проверка, подготовка к запуску, видео и документы.</p>
+        <dl class="rows time">
+            <div><dt>Аудит ТЗ, вопросы, спецификация</dt><dd>14 мин</dd></div>
+            <div><dt>Все функции из ТЗ с тестами</dt><dd>23 мин</dd></div>
+            <div><dt>Docker, CI, независимая проверка и исправления</dt><dd>16 мин</dd></div>
+            <div><dt>Инструкция, первое видео, сверка с ТЗ</dt><dd>27 мин</dd></div>
+            <div><dt>Доработка: меньше шагов, SMS, третья проверка</dt><dd>25 мин</dd></div>
+            <div><dt>Три видео с озвучкой, эта страница</dt><dd>1 ч</dd></div>
+            <div class="total"><dt>Итого</dt><dd>около 2 ч 45 мин</dd></div>
+        </dl>
+        <p class="muted" style="margin-top:12px">Это время работы ИИ по часам. Моё время — ответы на вопросы, просмотр результата и правки — шло отдельно: около получаса до начала доработки, дальше не замерял.</p>
+
+        <div class="columns">
+            <div><h3>Что делал я</h3><p>Поставил задачу, ответил на вопросы по продукту, посмотрел первую версию и вернул её со списком доработок. Голос в видео — мой, клонированный.</p></div>
+            <div><h3>Что делал ИИ</h3><p>Claude Code провёл аудит ТЗ, написал код, тесты и документы. Три отдельных агента искали ошибки, не зная выводов автора кода. ElevenLabs озвучил видео.</p></div>
+        </div>
+        <p style="margin-top:20px">Качество держат 122 теста PHP, 20 запусков сквозных тестов в браузере и статический анализ, всё это выполняет CI. <a href="https://github.com/gurmanalexander/ipanemadance/blob/main/docs/04-ai-and-time.md">Какие ошибки нашла проверка</a>.</p>
+    </section>
+
+    <section id="left">
+        <h2>Что осталось до настоящих клиентов</h2>
+        <ul>
+            <li>Отправить настоящее SMS. Обмен с SMS.RU проверен только на имитации ответов: платные сервисы ТЗ не требует.</li>
+            <li>Разместить сервис на сервере с доменом. Сейчас он запускается локально, публично доступна только эта страница.</li>
+            <li>Показать юристу страницу о персональных данных.</li>
+        </ul>
+        <p style="margin-top:16px">Порядок действий — в <a href="https://github.com/gurmanalexander/ipanemadance/blob/main/docs/08-launch.md">инструкции по запуску</a>.</p>
+    </section>
+</main>
+<script>
+    const videos = document.querySelectorAll('video');
+    // Играет только одно видео: запуск следующего ставит остальные на паузу.
+    videos.forEach((video) => video.addEventListener('play', () => videos.forEach((other) => other === video || other.pause())));
+
+    document.querySelectorAll('[data-chapters]').forEach((list) => {
+        const video = list.previousElementSibling;
+        list.dataset.chapters.split('|').forEach((chapter) => {
+            const [, time, title] = chapter.match(/^(\S+) (.+)$/);
+            const [minutes, seconds] = time.split(':').map(Number);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.innerHTML = `<time>${time}</time>${title}`;
+            button.addEventListener('click', () => {
+                video.currentTime = minutes * 60 + seconds;
+                video.play();
+                video.scrollIntoView({ block: 'nearest' });
+            });
+            list.append(button);
+        });
+    });
+</script>
+</body>
+</html>

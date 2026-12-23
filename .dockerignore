@@ -5,6 +5,7 @@ docs
 .github
 prototype
 video
+site
 e2e
 node_modules
 public/build

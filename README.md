@@ -6,7 +6,7 @@
 
 [![Администратор настраивает расписание, клиент записывается по ссылке, запись появляется у администратора](docs/images/preview.gif)](https://gurmanalexander.github.io/ipanemadance/okoshko/)
 
-**[▶ Смотреть видео с озвучкой](https://gurmanalexander.github.io/ipanemadance/okoshko/)**
+**[Коротко о проекте: задача, видео, решения, время](https://gurmanalexander.github.io/ipanemadance/okoshko/)**
 
 ## Видео и документы
 
@@ -115,6 +115,7 @@ resources/js/          страницы и компоненты Vue
 tests/                 тесты PHPUnit на настоящем PostgreSQL
 e2e/                   сквозные тесты Playwright
 video/                 сценарии, озвучка и монтаж обучающих видео
+site/                  публичная страница о проекте
 prototype/             прежний проект, концепт сайта студии танцев. С «Окошком» не связан
 ```
 

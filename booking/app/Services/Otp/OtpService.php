@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\Otp;
+
+use App\Models\OtpCode;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+final readonly class OtpService
+{
+    public const string TEST_CODE = '0000';
+
+    /** Без отправителя сервис работает в тестовом режиме. */
+    public function __construct(private ?CodeSender $sender) {}
+
+    public function isTestMode(): bool
+    {
+        return $this->sender === null;
+    }
+
+    public function codeLength(): int
+    {
+        return $this->isTestMode() ? strlen(self::TEST_CODE) : 6;
+    }
+
+    /** @throws ValidationException */
+    public function send(string $phone, ?string $ip): void
+    {
+        $this->throttle($phone, (string) $ip);
+
+        $code = $this->isTestMode() ? self::TEST_CODE : str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+
+        // Одна строка на номер: новый код отменяет предыдущий.
+        OtpCode::query()->upsert([[
+            'phone' => $phone,
+            'code_hash' => Hash::make($code),
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes((int) config('booking.otp.ttl_minutes')),
+            'created_at' => now(),
+        ]], ['phone'], ['code_hash', 'attempts', 'expires_at', 'created_at']);
+
+        try {
+            $this->sender?->send($phone, $code);
+        } catch (Throwable $e) {
+            Log::error('Не удалось отправить код', ['error' => $e->getMessage()]);
+
+            throw ValidationException::withMessages(['phone' => 'Не получилось отправить код. Попробуйте ещё раз через минуту.']);
+        }
+    }
+
+    /** @throws ValidationException */
+    public function verify(string $phone, string $code): void
+    {
+        // Исключение бросаем после транзакции, иначе откат сотрёт счётчик попыток.
+        $error = DB::transaction(function () use ($phone, $code): ?string {
+            $otp = OtpCode::query()->where('phone', $phone)->lockForUpdate()->first();
+
+            if ($otp === null || $otp->expires_at->isPast() || $otp->attempts >= (int) config('booking.otp.max_attempts')) {
+                return 'Код больше не действует. Запросите новый.';
+            }
+
+            if (! Hash::check($code, $otp->code_hash)) {
+                $otp->increment('attempts');
+
+                return 'Неверный код. Проверьте и введите ещё раз.';
+            }
+
+            $otp->delete();
+
+            return null;
+        });
+
+        if ($error !== null) {
+            throw ValidationException::withMessages(['code' => $error]);
+        }
+    }
+
+    private function throttle(string $phone, string $ip): void
+    {
+        $limits = [
+            ["otp:phone:{$phone}", (int) config('booking.otp.max_sends_per_10_minutes'), 600],
+            ["otp:day:{$phone}", (int) config('booking.otp.max_sends_per_day'), 86_400],
+            ["otp:ip:{$ip}", (int) config('booking.otp.max_sends_per_ip_10_minutes'), 600],
+        ];
+
+        foreach ($limits as [$key, $max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+
+                throw ValidationException::withMessages(['phone' => "Слишком много запросов кода. Попробуйте через {$minutes} мин."]);
+            }
+        }
+
+        foreach ($limits as [$key, , $seconds]) {
+            RateLimiter::hit($key, $seconds);
+        }
+    }
+}

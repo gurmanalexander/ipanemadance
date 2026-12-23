@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - database
+        - routes
+    # Свойства моделей описаны в PHPDoc, настройки читаются из config() и приводятся к типу на месте.
+    treatPhpDocTypesAsCertain: false

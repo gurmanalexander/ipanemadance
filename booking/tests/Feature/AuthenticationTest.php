@@ -1,0 +1,173 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Calendar;
+use App\Models\User;
+use App\Services\Otp\CodeSender;
+use App\Services\Otp\OtpService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const array FORM = [
+        'first_name' => 'Анна', 'last_name' => 'Смирнова', 'phone' => '8 (900) 000-00-01',
+        'business_name' => 'Ритм', 'timezone' => 'Asia/Yekaterinburg',
+    ];
+
+    public function test_administrator_registers_and_starts_with_schedule(): void
+    {
+        $this->post('/register/code', self::FORM)->assertSessionHasNoErrors();
+        $this->post('/register', [...self::FORM, 'code' => '0000'])->assertRedirect('/admin/schedule');
+
+        $user = User::query()->sole();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('+79000000001', $user->phone);
+        $this->assertSame('Ритм', $user->calendar->business_name);
+        $this->assertSame('Asia/Yekaterinburg', $user->calendar->timezone);
+        $this->assertNull($user->calendar->slug);
+    }
+
+    public function test_business_name_is_optional(): void
+    {
+        $form = [...self::FORM, 'business_name' => ''];
+        $this->post('/register/code', $form)->assertSessionHasNoErrors();
+        $this->post('/register', [...$form, 'code' => '0000'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Анна Смирнова', Calendar::query()->sole()->title());
+    }
+
+    public function test_registration_requires_valid_fields(): void
+    {
+        $this->post('/register/code', ['phone' => '123'])->assertSessionHasErrors(['first_name', 'last_name', 'phone']);
+        $this->assertDatabaseEmpty('otp_codes');
+    }
+
+    public function test_existing_client_becomes_administrator_with_the_same_account(): void
+    {
+        $client = User::factory()->create(['phone' => '+79000000001', 'first_name' => 'Аня']);
+
+        $this->post('/register/code', self::FORM);
+        $this->post('/register', [...self::FORM, 'code' => '0000']);
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertTrue($client->fresh()->isAdministrator());
+        $this->assertSame('Аня', $client->fresh()->first_name);
+    }
+
+    public function test_repeated_registration_does_not_overwrite_the_calendar(): void
+    {
+        $calendar = Calendar::factory()->for(User::factory()->create(['phone' => '+79000000001']))->create(['business_name' => 'Старое']);
+
+        $this->post('/register/code', self::FORM);
+        $this->post('/register', [...self::FORM, 'code' => '0000'])->assertRedirect('/admin');
+
+        $this->assertSame('Старое', $calendar->fresh()->business_name);
+    }
+
+    public function test_login_sends_administrator_and_client_to_their_pages(): void
+    {
+        $calendar = Calendar::factory()->create();
+        $client = User::factory()->create();
+
+        foreach ([[$calendar->user, '/admin'], [$client, '/my']] as [$user, $page]) {
+            $this->post('/login/code', ['phone' => $user->phone]);
+            $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertRedirect($page);
+            $this->post('/logout')->assertRedirect('/');
+            $this->assertGuest();
+        }
+    }
+
+    public function test_unknown_phone_is_revealed_only_after_the_code(): void
+    {
+        $this->post('/login/code', ['phone' => '+79000000009'])->assertSessionHasNoErrors();
+        $this->post('/login', ['phone' => '+79000000009', 'code' => '0000'])->assertSessionHasErrors('phone');
+        $this->assertGuest();
+    }
+
+    public function test_wrong_code_is_rejected_and_attempts_are_limited(): void
+    {
+        $user = User::factory()->create();
+        $this->post('/login/code', ['phone' => $user->phone]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['phone' => $user->phone, 'code' => '1111'])->assertSessionHasErrors('code');
+        }
+
+        // Попытки кончились: не помогает даже верный код.
+        $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_code_works_once_and_expires(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/login/code', ['phone' => $user->phone]);
+        $this->post('/login', ['phone' => $user->phone, 'code' => '0000']);
+        $this->post('/logout');
+        $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertSessionHasErrors('code');
+
+        $this->post('/login/code', ['phone' => $user->phone]);
+        $this->travel(11)->minutes();
+        $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertSessionHasErrors('code');
+    }
+
+    public function test_code_requests_are_throttled_per_phone(): void
+    {
+        config(['booking.otp.max_sends_per_10_minutes' => 2]);
+
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasNoErrors();
+        $this->post('/login/code', ['phone' => '8 900 000 00 01'])->assertSessionHasNoErrors();
+        $this->post('/login/code', ['phone' => '+79000000001'])->assertSessionHasErrors('phone');
+        $this->post('/login/code', ['phone' => '+79000000002'])->assertSessionHasNoErrors();
+    }
+
+    public function test_real_mode_sends_a_random_code_and_rejects_the_test_one(): void
+    {
+        $sender = new class implements CodeSender
+        {
+            public string $code = '';
+
+            public function send(string $phone, string $code): void
+            {
+                $this->code = $code;
+            }
+        };
+        $this->app->instance(OtpService::class, new OtpService($sender));
+        $user = User::factory()->create();
+
+        $this->post('/login/code', ['phone' => $user->phone]);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $sender->code);
+
+        $this->post('/login', ['phone' => $user->phone, 'code' => '0000'])->assertSessionHasErrors('code');
+        $this->post('/login', ['phone' => $user->phone, 'code' => $sender->code])->assertRedirect('/my');
+    }
+
+    public function test_test_code_cannot_be_enabled_in_production_by_accident(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->app->forgetInstance(OtpService::class);
+
+        $this->expectException(RuntimeException::class);
+        $this->app->make(OtpService::class);
+    }
+
+    #[DataProvider('protectedPages')]
+    public function test_guests_and_clients_do_not_see_admin_pages(string $page): void
+    {
+        $this->get($page)->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->get($page)->assertRedirect('/register');
+    }
+
+    /** @return list<list<string>> */
+    public static function protectedPages(): array
+    {
+        return [['/admin'], ['/admin/schedule'], ['/admin/webhook'], ['/admin/settings']];
+    }
+}
